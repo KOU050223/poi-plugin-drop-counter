@@ -1,5 +1,5 @@
 import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'fs'
-import { join } from 'path'
+import { join, dirname } from 'path'
 
 /*
    Step 1 用の開発補助。
@@ -20,11 +20,13 @@ import { join } from 'path'
 // ダンプが際限なく膨らまないように上限を設ける。古いものから捨てる
 const MAX_ENTRIES = 500
 
+/*
+   パスを返すだけの純粋な関数。UI の表示にも使うので副作用を持たせない。
+   描画中に mkdirSync が走ると、失敗した時に画面ごと落ちる。
+ */
 const getDumpFilePath = () => {
-  const { APPDATA_PATH } = window
-  const dir = join(APPDATA_PATH, 'drop-counter')
-  mkdirSync(dir, { recursive: true })
-  return join(dir, 'api-dump.json')
+  const { APPDATA_PATH } = window ?? {}
+  return join(APPDATA_PATH ?? '.', 'drop-counter', 'api-dump.json')
 }
 
 /*
@@ -33,6 +35,7 @@ const getDumpFilePath = () => {
  */
 const appendDump = action => {
   const filePath = getDumpFilePath()
+  mkdirSync(dirname(filePath), { recursive: true })
 
   let entries = []
   if (existsSync(filePath)) {

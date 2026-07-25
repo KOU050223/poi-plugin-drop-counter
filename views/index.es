@@ -6,6 +6,9 @@ import { getDumpFilePath } from '../debug/api-dump'
 
 const PACKAGE_NAME = 'poi-plugin-drop-counter'
 
+// 毎回新しい配列を返すと useSelector が再描画し続けるので固定の空配列を使う
+const EMPTY = []
+
 /*
    store.ext[パッケージ名] に reducer の state が入る。
    package.json で poiPlugin.id を省略しているのでキーはパッケージ名そのもの。
@@ -13,9 +16,6 @@ const PACKAGE_NAME = 'poi-plugin-drop-counter'
    キーは存在するが中身が {} というタイミングがあるので、
    「キーの有無」ではなくフィールド単位でフォールバックする。
  */
-// 毎回新しい配列を返すと useSelector が再描画し続けるので固定の空配列を使う
-const EMPTY = []
-
 const observedSelector = state => {
   const observed = state.ext?.[PACKAGE_NAME]?.observed
   return Array.isArray(observed) ? observed : EMPTY
