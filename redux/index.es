@@ -6,7 +6,6 @@ import {
 } from './actions'
 import { toMapKey } from './spot'
 import {
-  parseMaterials,
   startSortie,
   advanceSortie,
   recordBattle,
@@ -79,8 +78,6 @@ const initState = {
   records: [],
   // 出撃中の作りかけレコード。永続化対象外
   inFlight: null,
-  // 直前の port で観測した資材。出撃中の増減を出す基準点。永続化対象外
-  lastMaterials: null,
   // 直近に観測した対象 API を新しい順に保持する。UI の動作確認用
   observed: [],
 }
@@ -111,7 +108,6 @@ const normalize = state => ({
   observed: Array.isArray(state?.observed) ? state.observed : [],
   activeSessionId: state?.activeSessionId ?? null,
   inFlight: state?.inFlight ?? null,
-  lastMaterials: state?.lastMaterials ?? null,
 })
 
 const findSession = (state, sessionId) =>
@@ -185,11 +181,12 @@ const handleBattleResult = (state, body) => {
    そして **処理後は無条件に inFlight をクリアする**。
    （エラーや想定外の遷移で作りかけが残り続けると、次の出撃に混ざる）
 
-   lastMaterials は毎回の port で更新する。出撃中の増減の基準点になる。
+   api_material は読まない。実データで出撃消費は api_req_map/start の時点で
+   既に引かれていると判明し、port 間の差分は自然回復しか含まないため
+   （research.md「資材消費は出撃前に反映済み」）。
  */
-const handlePort = (state, body, now) => {
-  const materialsAfter = parseMaterials(body?.api_material)
-  const next = { ...state, lastMaterials: materialsAfter, inFlight: null }
+const handlePort = (state, now) => {
+  const next = { ...state, inFlight: null }
 
   if (!state.inFlight) {
     return next
@@ -197,12 +194,7 @@ const handlePort = (state, body, now) => {
 
   // 出撃開始時のセッションで確定する。出撃中に切り替わっても記録先はぶれない
   const session = findSession(state, state.inFlight.sessionId)
-  const record = finishSortie(state.inFlight, {
-    session,
-    materialsBefore: state.lastMaterials,
-    materialsAfter,
-    now,
-  })
+  const record = finishSortie(state.inFlight, { session, now })
 
   return { ...next, records: [...state.records, record] }
 }
@@ -220,7 +212,7 @@ const handleApiAction = (state, action, path) => {
     case API_COMBINED_BATTLERESULT:
       return handleBattleResult(state, body)
     case API_PORT:
-      return handlePort(state, body, now)
+      return handlePort(state, now)
     default:
       return state
   }
