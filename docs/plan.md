@@ -176,12 +176,22 @@ README の例でいえば「E1-3花月、桐堀り」がちょうど1セッシ�
 
 **poi 本体の `store.sortie` には依存しない**（出撃終了時にクリアされるため。research.md §4）
 
-### Step 3: 永続化
+### Step 3: 永続化 ← 実装完了（2026-07-26、実機再起動確認待ち）
 
 - ezexped の `p-state` パターン（research.md §6）
 - `~/Library/Application Support/poi/drop-counter/records.json`
 - `pluginDidLoad` で復元、`redux-observers` で変化時に保存
 - `$dataVersion` を持たせマイグレーション可能にしておく
+- 永続対象は `sessions` / `activeSessionId` / `records` の
+  **ホワイトリスト**。`inFlight` / `observed` / `ready` は復元しない
+- 保存は一時ファイルへの書き込み後に rename し、途中までの JSON が
+  `records.json` に残りにくくする
+- 未知の `$dataVersion`、不正 JSON、壊れたフィールド／配列要素は
+  空状態または安全な要素だけへ倒す
+- 読めない元ファイルは上書き前に `.bak`（既存時は連番）へ退避する
+- `pluginDidLoad` では同期的に復元してから observer を登録する
+- observer は復元完了後だけ動作し、500ms の debounce をかける。
+  plugin unload 時には保留中の保存を flush する
 
 ### Step 4: マス文字変換（Step 2 に組み込む）
 

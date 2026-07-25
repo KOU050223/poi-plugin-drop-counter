@@ -3,6 +3,7 @@ import {
   SESSION_SELECT,
   SESSION_UPDATE,
   SESSION_ARCHIVE,
+  P_STATE_READY,
 } from './actions'
 import { toMapKey } from './spot'
 import {
@@ -11,6 +12,7 @@ import {
   recordBattle,
   finishSortie,
 } from './sortie'
+import { sanitizePState } from '../store/schema'
 
 const ACTION_PREFIX = '@@Response/kcsapi/'
 
@@ -80,6 +82,8 @@ const initState = {
   inFlight: null,
   // 直近に観測した対象 API を新しい順に保持する。UI の動作確認用
   observed: [],
+  // 永続状態の読み込み完了。observer は true になるまで保存しない
+  ready: false,
 }
 
 const MAX_OBSERVED = 20
@@ -108,6 +112,7 @@ const normalize = state => ({
   observed: Array.isArray(state?.observed) ? state.observed : [],
   activeSessionId: state?.activeSessionId ?? null,
   inFlight: state?.inFlight ?? null,
+  ready: state?.ready === true,
 })
 
 const findSession = (state, sessionId) =>
@@ -222,6 +227,13 @@ const reducer = (state = initState, action) => {
   const current = normalize(state)
 
   switch (action.type) {
+    case P_STATE_READY:
+      return {
+        ...initState,
+        ...sanitizePState(action.pState),
+        ready: true,
+      }
+
     case SESSION_CREATE:
       return {
         ...current,

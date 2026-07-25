@@ -473,10 +473,35 @@ README の「これまで出た艦娘の保存」のためにファイル保存�
 
 - 保存先: `window.APPDATA_PATH` 配下にプラグイン専用ディレクトリを作る
   （`~/Library/Application Support/poi/drop-counter/` になる）
-- `fs-extra` の `writeJsonSync` / `ensureDirSync` で読み書き
+- Node 標準の `fs` / `path` で読み書きする
+  （`fs-extra` / `path-extra` はプラグインから解決できないため使わない）
 - `pluginDidLoad` で読み込んで dispatch
 - 保存データにスキーマバージョンを持たせ、マイグレーションできるようにしておく
 - 書き込みは `redux-observers` で状態変化を監視して行う
+
+### Step 3 実装時に確定した永続化の境界
+
+- ファイル名は `drop-counter/records.json`、初版 `$dataVersion` は `1.0.0`
+- 保存対象は `sessions` / `activeSessionId` / `records` を明示的に選ぶ
+  ホワイトリスト方式
+  - `inFlight` を除くだけのブラックリスト方式にはしない
+  - `observed` / `ready` と、将来追加する runtime 専用フィールドも
+    意図せず保存されない
+- 復元アクションも同じ 3 フィールドだけを受け入れ、`inFlight` は必ず `null`、
+  `observed` は必ず空にする
+- 保存対象 3 フィールドの参照・値が変わった時だけ保存し、
+  `observed` や `inFlight` だけの変化では書き込まない
+- 500ms debounce。plugin unload 時には保留中の書き込みを即時実行する
+- `records.json.tmp` に書いてから同一ディレクトリ内で rename する
+- ファイル無し、不正 JSON、未知のバージョンは空状態に倒し、起動を妨げない
+- 不正 JSON・未知のバージョンだった元ファイルは、空状態による後続保存で
+  失わないよう `records.json.bak`（既存時は `.bak.1` 以降）へ退避する
+- `sessions` / `records` は配列内の要素も検証する。壊れた session、
+  または UI が直接使う `spots` / `drops` が壊れた record は復元しない。
+  `activeSessionId` は検証後に残った session と一致する場合だけ復元する
+- poi は reducer 登録後に `pluginDidLoad` を呼ぶため、そこで同期的に
+  復元 action を dispatch し、その後 observer を登録する。
+  復元をタイマーへ送ると、待ち時間中の変更を復元 action が上書きしうる
 
 ---
 

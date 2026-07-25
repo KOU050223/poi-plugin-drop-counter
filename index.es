@@ -1,9 +1,12 @@
-import { getStore } from 'views/create-store'
+import { getStore, store } from 'views/create-store'
 
 import { reducer, setDumpSink, setRouteTableProvider } from './redux'
+import { pStateReady } from './redux/actions'
 import { getRouteTable } from './redux/spot'
 import { DropCounterMain as reactClass } from './views'
 import { dumpApiAction, getDumpFilePath } from './debug/api-dump'
+import { getPStateFilePath, loadPState } from './store/p-state'
+import { subscribePState, unsubscribePState } from './store/observer'
 
 /*
    副作用（ファイル書き込み）をここで注入する。
@@ -22,11 +25,25 @@ setDumpSink(dumpApiAction)
 setRouteTableProvider(mapId => getRouteTable(getStore('fcd.map'), mapId))
 
 const pluginDidLoad = () => {
-  console.log(`[drop-counter] loaded. API dump -> ${getDumpFilePath()}`)
+  /*
+     poi は reducer 登録後に pluginDidLoad を呼ぶ。
+     復元を同期 dispatch してから observer を登録し、復元前の変更が
+     P_STATE_READY で上書きされる競合と、復元自体の誤保存を避ける。
+   */
+  store.dispatch(pStateReady(loadPState()))
+  subscribePState()
+  console.log(
+    `[drop-counter] loaded. records -> ${getPStateFilePath()}, API dump -> ${getDumpFilePath()}`,
+  )
+}
+
+const pluginWillUnload = () => {
+  unsubscribePState()
 }
 
 export {
   reactClass,
   reducer,
   pluginDidLoad,
+  pluginWillUnload,
 }

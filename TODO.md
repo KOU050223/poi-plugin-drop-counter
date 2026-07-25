@@ -10,13 +10,14 @@
 
 ## 現在地
 
-**Step 2 完了。実機で 5 出撃・記録を確認済み。次は Step 3（永続化）。**
+**Step 3 の実装完了。次は poi 再起動をまたぐ実機確認。**
 
-reducer が出撃 1 回を 1 レコードに畳めている。実機でレコードが積まれることも確認した。
-永続化がまだなので、poi を再起動すると `records` は消える。
+`records.json` への保存・復元、observer、データバージョン、ホワイトリストを実装した。
+一時ディレクトリを使う自動テストでは保存・復元を確認済み。
+poi 実機で「セッション作成 → 出撃 → poi 再起動 → 記録復元」を確認する必要がある。
 
 ```bash
-npm test    # 74 件すべて通過（依存ゼロ・poi 起動不要）
+npm test    # 84 件すべて通過（依存ゼロ・poi 起動不要）
 ```
 
 ---
@@ -44,24 +45,32 @@ npm test    # 74 件すべて通過（依存ゼロ・poi 起動不要）
 - [x] 資材は記録しないと決定（下記）
 - [x] テスト 41 → 74 件
 
+### Step 3: 永続化（実装）
+
+- [x] `store/p-state.es` — 保存形式、読み書き、バージョン、変更判定
+- [x] `store/observer.es` — `redux-observers` + 500ms debounce
+- [x] `pluginDidLoad` で復元、`pluginWillUnload` で保留保存を flush
+- [x] 保存先 `~/Library/Application Support/poi/drop-counter/records.json`
+- [x] `$dataVersion: "1.0.0"`
+- [x] `sessions` / `activeSessionId` / `records` のホワイトリスト
+- [x] `inFlight` / `observed` / `ready` を保存・復元しない
+- [x] 不正 JSON・未知バージョン・壊れたフィールド／配列要素の安全なフォールバック
+- [x] 読み込めない元ファイルを `.bak` へ退避
+- [x] 同期復元後に observer を登録し、起動時の状態競合を回避
+- [x] 一時ファイル + rename による保存
+- [x] テスト 74 → 84 件
+
 ---
 
 ## 次にやること
 
-### Step 3: 永続化
+### Step 3: 永続化の実機確認
 
-plan.md の Step 3 を参照。
-
-- [ ] `store/p-state.es`（ezexped の p-state パターン）
-- [ ] `~/Library/Application Support/poi/drop-counter/records.json`
-- [ ] `pluginDidLoad` で復元、`redux-observers` で変化時に保存
-- [ ] `$dataVersion` を持たせマイグレーション可能に
-- [ ] 永続化するフィールドは **ホワイトリストで指定する**
-      （`sessions` / `activeSessionId` / `records` のみ）
-      - `inFlight` を除外するブラックリスト方式にしない。
-        壊れた `inFlight` が復元されると `advanceSortie` の
-        `[...inFlight.spots]` が throw し、poi のタブごと落ちる
-      - `observed` も永続化しない
+- [ ] poi を再読み込みし、プラグインが正常に起動する
+- [ ] セッション作成後、`records.json` に 3 フィールドと
+      `$dataVersion` だけが保存される
+- [ ] 1 出撃後に poi を再起動し、セッションとレコードが復元される
+- [ ] `inFlight` / `observed` が復元されない
 
 ---
 

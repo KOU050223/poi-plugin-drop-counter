@@ -2,6 +2,7 @@ import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { reducer, initState, setDumpSink } from '../redux/index.es'
+import { pStateReady } from '../redux/actions.es'
 
 /*
    ファイル書き込みは index.es で注入される副作用なので、
@@ -74,6 +75,38 @@ describe('reducer', () => {
       state = reducer(state, dumpAction('api_req_map/next'))
     }
     assert.ok(state.observed.length <= 20, `observed が ${state.observed.length} 件まで増えた`)
+  })
+})
+
+describe('永続状態の復元', () => {
+  test('永続対象だけを復元して ready にする', () => {
+    const loaded = {
+      sessions: [{ id: 's-1', name: '復元済み' }],
+      activeSessionId: 's-1',
+      records: [{ id: 'r-1', spots: ['A'], drops: [] }],
+      inFlight: { spots: ['壊れた作りかけ'] },
+      observed: [{ path: '復元してはいけない' }],
+      unexpected: true,
+    }
+
+    const state = reducer(undefined, pStateReady(loaded))
+
+    assert.deepEqual(state.sessions, loaded.sessions)
+    assert.equal(state.activeSessionId, 's-1')
+    assert.deepEqual(state.records, loaded.records)
+    assert.equal(state.inFlight, null)
+    assert.deepEqual(state.observed, [])
+    assert.equal(state.ready, true)
+    assert.equal('unexpected' in state, false)
+  })
+
+  test('復元値が null でも安全な空状態で ready になる', () => {
+    const state = reducer(undefined, pStateReady(null))
+
+    assert.deepEqual(state.sessions, [])
+    assert.equal(state.activeSessionId, null)
+    assert.deepEqual(state.records, [])
+    assert.equal(state.ready, true)
   })
 })
 

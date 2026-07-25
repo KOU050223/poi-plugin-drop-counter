@@ -12,6 +12,7 @@ const SESSION_CREATE = '@@drop-counter/session/create'
 const SESSION_SELECT = '@@drop-counter/session/select'
 const SESSION_UPDATE = '@@drop-counter/session/update'
 const SESSION_ARCHIVE = '@@drop-counter/session/archive'
+const P_STATE_READY = '@@drop-counter/p-state/ready'
 
 /*
    セッションを新規作成して、それをアクティブにする。
@@ -66,13 +67,20 @@ const archiveSession = (sessionId, archived = true) => ({
   archived,
 })
 
+const pStateReady = pState => ({
+  type: P_STATE_READY,
+  pState,
+})
+
 export {
   SESSION_CREATE,
   SESSION_SELECT,
   SESSION_UPDATE,
   SESSION_ARCHIVE,
+  P_STATE_READY,
   createSession,
   selectSession,
   updateSession,
   archiveSession,
+  pStateReady,
 }
