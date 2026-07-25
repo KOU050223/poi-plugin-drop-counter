@@ -106,6 +106,11 @@ plan.md の Step 3 を参照。
 | reducer のテストで `fs-extra` が見つからない | reducer が副作用モジュールを静的 import していた | `setDumpSink` で注入する形にした |
 | 描画中に画面が落ちる | `getDumpFilePath()` が `mkdirSync` していた | パス計算と副作用を分離 |
 | reducer から `fcd.map` に届かない | プラグインの reducer は `(state, action)` のみ。アクションにも fcd は載っていない | `setRouteTableProvider` で `index.es` から `getStore('fcd.map')` を注入 |
+| **ボタンを押しても画面が変わらない** | selector が `state.ext[パッケージ名]` を読んでいた。正しくは **`state.ext[パッケージ名]._`**。poi は reducer を `combineReducers({_: func})` で包むので 1 段深い | `selectors/index.es` に集約し、`_` 込みの形をテストで固定した |
+
+> `_` の件は Step 1 では気付けなかった。`observed` が常に空配列になるが、
+> それは「まだ何も届いていない」状態と見た目が完全に同じだったため。
+> **フォールバックが正常値と区別が付かない設計は、バグを隠す。**
 
 ### 開発コマンド
 

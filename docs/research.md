@@ -87,6 +87,48 @@ if (action.type === '@@Response/kcsapi/api_req_sortie/battleresult') {
 セレクタは reselect ベースで `shipDataSelectorFactory` などが提供されている。
 プラグイン自身の状態は `extensionSelectorFactory(パッケージ名)` で取る。
 
+### 【最重要】プラグインの state は `ext[パッケージ名]._` に入る
+
+**`_` が要る。** これを忘れると selector が常に undefined を引く。
+
+poi はプラグインの reducer をそのまま組み込まず、
+`combineReducers({ _: func })` で包んでから `ext` にぶら下げる。
+`views/redux/reducer-factory.ts` の `secureExtensionConfig`:
+
+```js
+const wrappedReducer = combineReducers({ _: func })
+return (state = {}, action, store) => {
+  try {
+    return wrappedReducer(state, action, store)
+  } catch (e) {
+    console.error(`Error in extension ${key}`, ...)   // reducer の throw はここで握られる
+    return state
+  }
+}
+```
+
+poi 本体の `extensionSelectorFactory` も同じ形で読んでいる
+（`views/utils/selectors/base.ts`）:
+
+```js
+export const extensionSelectorFactory = key => state =>
+  get(state.ext, [key, '_']) ?? {}
+```
+
+`_` を挟む理由は上のコードのとおり、`combineReducers` を1個の reducer に
+かぶせるための器。プラグイン側が意識できる名前ではないので、
+**自前で selector を書くなら必ず `_` を入れる**。
+
+⚠️ **この間違いは症状が出にくい。** selector が undefined を引くと
+フォールバック（`?? []`）が効き、「まだ何も届いていない」正常な初期状態と
+見た目が完全に一致する。Step 1 で `observed` が常に空だったのを
+「まだ出撃していないから」と読み違えていた。
+`test/selectors.test.es` で `_` 込みの形を固定してある。
+
+補足: 上の try/catch のとおり、**reducer が throw しても poi 全体は落ちない**
+（console.error に出て state が据え置かれる）。
+ただし描画側で throw すればタブは落ちる。
+
 ---
 
 ## 3. 【最重要】マス文字（P, Q, V…）の解決方法

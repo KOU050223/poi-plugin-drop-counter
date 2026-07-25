@@ -3,33 +3,12 @@ import { useSelector, useDispatch } from 'react-redux'
 import { Card, Callout, Tag, Button } from '@blueprintjs/core'
 
 import { createSession, selectSession } from '../redux/actions'
-
-const PACKAGE_NAME = 'poi-plugin-drop-counter'
-
-// 毎回新しい配列を返すと useSelector が再描画し続けるので固定の空配列を使う
-const EMPTY = []
-
-/*
-   store.ext[パッケージ名] に reducer の state が入る。
-   package.json で poiPlugin.id を省略しているのでキーはパッケージ名そのもの。
-
-   キーは存在するが中身が {} というタイミングがあるので、
-   「キーの有無」ではなくフィールド単位でフォールバックする。
- */
-const extSelector = state => state.ext?.[PACKAGE_NAME]
-
-const recordsSelector = state => {
-  const records = extSelector(state)?.records
-  return Array.isArray(records) ? records : EMPTY
-}
-
-const sessionsSelector = state => {
-  const sessions = extSelector(state)?.sessions
-  return Array.isArray(sessions) ? sessions : EMPTY
-}
-
-const activeSessionIdSelector = state => extSelector(state)?.activeSessionId ?? null
-const inFlightSelector = state => extSelector(state)?.inFlight ?? null
+import {
+  recordsSelector,
+  activeSessionIdSelector,
+  activeSessionSelector,
+  inFlightSelector,
+} from '../selectors'
 
 const formatTime = at => new Date(at).toLocaleTimeString('ja-JP')
 
@@ -42,11 +21,9 @@ const formatTime = at => new Date(at).toLocaleTimeString('ja-JP')
 const DropCounterMain = () => {
   const dispatch = useDispatch()
   const records = useSelector(recordsSelector)
-  const sessions = useSelector(sessionsSelector)
   const activeSessionId = useSelector(activeSessionIdSelector)
+  const activeSession = useSelector(activeSessionSelector)
   const inFlight = useSelector(inFlightSelector)
-
-  const activeSession = sessions.find(s => s.id === activeSessionId) ?? null
 
   return (
     <div style={{ padding: 8, overflowY: 'auto', height: '100%' }}>

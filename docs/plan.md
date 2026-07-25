@@ -37,7 +37,8 @@ poi-plugin-drop-counter/
 ├── debug/
 │   └── api-dump.es       生 API レスポンスのダンプ（Step 1・開発用）
 ├── selectors/
-│   └── index.es          集計（到達率・撤退内訳・ドロップ集計）
+│   └── index.es          store からの取り出し + 集計（到達率・撤退内訳・ドロップ集計）
+│                         ※ state は ext[パッケージ名]._ にある。`_` を忘れない
 ├── views/
 │   ├── index.es          メインパネル
 │   ├── settings.es       設定パネル
