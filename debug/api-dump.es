@@ -1,5 +1,5 @@
-import { ensureDirSync, writeJsonSync, readJsonSync, existsSync } from 'fs-extra'
-import { join } from 'path-extra'
+import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'fs'
+import { join } from 'path'
 
 /*
    Step 1 用の開発補助。
@@ -11,6 +11,10 @@ import { join } from 'path-extra'
    - 資材差分の基準点として api_port/port の値がそのまま使えるか
 
    出撃を 1 回すれば上記が確定するので、Step 2 以降は不要になる。
+
+   fs-extra / path-extra は使わない。
+   plugins/node_modules から解決できずプラグインの読み込み自体が失敗する。
+   ここで使う機能は Node 標準で足りる。
  */
 
 // ダンプが際限なく膨らまないように上限を設ける。古いものから捨てる
@@ -19,7 +23,7 @@ const MAX_ENTRIES = 500
 const getDumpFilePath = () => {
   const { APPDATA_PATH } = window
   const dir = join(APPDATA_PATH, 'drop-counter')
-  ensureDirSync(dir)
+  mkdirSync(dir, { recursive: true })
   return join(dir, 'api-dump.json')
 }
 
@@ -33,7 +37,7 @@ const appendDump = action => {
   let entries = []
   if (existsSync(filePath)) {
     try {
-      const loaded = readJsonSync(filePath)
+      const loaded = JSON.parse(readFileSync(filePath, 'utf8'))
       if (Array.isArray(loaded)) {
         entries = loaded
       }
@@ -51,7 +55,7 @@ const appendDump = action => {
     body: action.body,
   })
 
-  writeJsonSync(filePath, entries.slice(-MAX_ENTRIES), { spaces: 2 })
+  writeFileSync(filePath, `${JSON.stringify(entries.slice(-MAX_ENTRIES), null, 2)}\n`)
 }
 
 /*
