@@ -116,9 +116,14 @@ describe('diffMaterials', () => {
     assert.equal(d.fuel, 3)
   })
 
-  test('基準点が null なら差分を取らない（after をそのまま出さない）', () => {
+  test('基準点が null なら現在値がそのまま入る（unknown で扱う値）', () => {
+    /*
+       これは差分ではないので、そのまま合計に入れてはいけない。
+       judgeMaterialsConfidence が 'unknown' を返して集計側に伝える。
+     */
     const d = diffMaterials(null, { fuel: 17132 })
     assert.equal(d.fuel, 17132)
+    assert.equal(judgeMaterialsConfidence(d, false), 'unknown')
   })
 })
 

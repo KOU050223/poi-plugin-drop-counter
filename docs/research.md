@@ -118,6 +118,36 @@ https://raw.githubusercontent.com/poooi/poi/master/assets/data/fcd/map.json
 - `route[辺ID] = [出発マス, 到着マス]`
 - `spots[マス文字] = [x, y, 種別]`
 
+### 【確認済み】store.fcd.map のキー形式と route の型
+
+プラグインから `getStore('fcd.map')` で読む際の形を、poi 本体の実装で裏取りした。
+ここが違うと全マスが `?23` になり `reached` が常に false になるので、
+実機で出撃する前に確認しておく価値がある。
+
+`views/components/info/map-reminder.tsx:310`:
+
+```js
+maps?.[`${Math.floor((mapId ?? 0) / 10)}-${(mapId ?? 0) % 10}`]?.route?.[...]
+```
+
+- キーは **`"2-2"` 形式**。`toMapKey(mapareaId, mapinfoNo)` の出力と一致する
+- 同 174 行が `allMaps?.[mapKey]?.route ?? []` と**配列**を既定値に置いており、
+  `route` はオブジェクトとは限らない。
+  JS は配列の添字も文字列に寄せるので `route[String(apiNo)]` で両方引けるが、
+  意図せず壊さないようテストで固定してある（`test/spot.test.es`）
+- 同 177/188 行が `maproutes?.[i]?.[1]` / `([beg, end], i) => ...` と読んでおり、
+  `[1]` が到着マスであることの裏付けになる
+
+### 【確認済み】reducer から fcd には届かない
+
+プラグインの reducer は `(state, action)` しか受け取らず root state に届かない。
+アクション側にも fcd は載っていない（実データのダンプで
+`dumpedAt / type / time / postBody / body` のみと確認）。
+
+そのため `index.es` から `setRouteTableProvider` で注入している
+（`setDumpSink` と同じ注入パターン）。fcd は dispatch で変化しない
+静的な参照データなので、reducer から読んでも実行順に依存しない。
+
 ### 落とし穴: `api_no` はマス番号ではなく「辺（ルート）ID」
 
 poi 本体 `views/components/info/map-reminder.tsx:179` が
@@ -225,11 +255,28 @@ fcd の `2-2` の route:
 `api_id` 1〜8 が 燃・弾・鋼・ボ・高速建造・高速修復・開発・改修。
 plan.md の `materials: {fuel, ammo, ...}` に変換するには `api_id` でのマッピングが要る。
 
-### 資材差分の基準点 — 出撃中に資材は動く
+### 資材差分の基準点 — 出撃中に資材は動く（対処済み）
 
 同じダンプで、出撃前後の `api_port/port` を比べると
 燃料が `17129 → 17132` と**増えていた**（自然回復ないし遠征帰投）。
 出撃直前の値との単純差分では、出撃で消費した量と混ざる。
+
+**API の payload だけでは切り分けられない。** `api_port/port` には
+「この差分のうちいくらが出撃分か」を示す情報が無く、
+遠征帰投・任務報酬・自然回復がすべて同じ差分に現れる。
+
+そこで切り分けは諦め、**混入の証拠が観測できたか**だけを判定して
+`materialsConfidence` としてレコードに載せる方針にした（plan.md の判断済み表）。
+
+| 値 | 条件 |
+|---|---|
+| `unknown` | 直前の `api_port/port` を観測していない。差分ではなく現在値が入っている |
+| `contaminated` | 燃料か弾薬が**増えている**。出撃すれば必ず減るはずなので混入が確定 |
+| `reliable` | 上記どちらでもない（＝混入の証拠が見当たらない） |
+
+判定材料を燃料・弾薬に絞ったのは、鋼材・ボーキは出撃で動かないことがあり
+遠征帰投と区別が付かないため。全資材を対象にすると、遠征を回しながら堀る
+通常のプレイでほぼ全レコードが `contaminated` になり、ラベルの情報量が消える。
 
 ### `api_port/port` は巨大
 

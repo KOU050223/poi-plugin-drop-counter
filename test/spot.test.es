@@ -50,6 +50,20 @@ describe('resolveSpot', () => {
     assert.equal(resolveSpot(routeTable, 31), 'R')
   })
 
+  test('route が配列で来ても引ける', () => {
+    /*
+       poi 本体（views/components/info/map-reminder.tsx）は
+       `allMaps?.[mapKey]?.route ?? []` と配列で既定値を置いており、
+       route はオブジェクトとは限らない。
+       JS は配列の添字も文字列に寄せるので String(apiNo) で両方引けるが、
+       意図せず壊さないようここで固定しておく。
+     */
+    const routeAsArray = []
+    routeAsArray[17] = ['P', 'Q']
+    assert.equal(resolveSpot(routeAsArray, 17), 'Q')
+    assert.equal(resolveSpot([], 17), '?17')
+  })
+
   test('数値の apiNo で文字列キーの route を引ける', () => {
     // route のキーは文字列、apiNo は API から数値で来る
     assert.equal(resolveSpot(routeTable, 17), 'Q')

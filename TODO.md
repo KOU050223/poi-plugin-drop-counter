@@ -62,7 +62,12 @@ plan.md の Step 3 を参照。
 - [ ] `~/Library/Application Support/poi/drop-counter/records.json`
 - [ ] `pluginDidLoad` で復元、`redux-observers` で変化時に保存
 - [ ] `$dataVersion` を持たせマイグレーション可能に
-- [ ] `inFlight` / `lastMaterials` / `observed` は永続化対象外
+- [ ] 永続化するフィールドは **ホワイトリストで指定する**
+      （`sessions` / `activeSessionId` / `records` のみ）
+      - `inFlight` を除外するブラックリスト方式にしない。
+        壊れた `inFlight` が復元されると `advanceSortie` の
+        `[...inFlight.spots]` が throw し、poi のタブごと落ちる
+      - `lastMaterials` / `observed` も永続化しない
 
 ---
 
