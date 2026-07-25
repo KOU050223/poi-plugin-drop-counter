@@ -31,6 +31,7 @@ cd ~/Library/Application\ Support/poi/plugins && npm link poi-plugin-drop-counte
 
 ## ドキュメント
 
+- [TODO.md](TODO.md) — **現在地**。進捗、次にやること、ハマったこと
 - [docs/research.md](docs/research.md) — 事前調査メモ（poi プラグインの仕組み、API、マス文字の解決方法、類似プラグイン調査）
 - [docs/plan.md](docs/plan.md) — 実装方針（データモデル、実装ステップ、設計判断）
 
