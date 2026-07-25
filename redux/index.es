@@ -1,18 +1,39 @@
+import {
+  SESSION_CREATE,
+  SESSION_SELECT,
+  SESSION_UPDATE,
+  SESSION_ARCHIVE,
+} from './actions'
+import { toMapKey } from './spot'
+import {
+  parseMaterials,
+  startSortie,
+  advanceSortie,
+  recordBattle,
+  finishSortie,
+} from './sortie'
+
 const ACTION_PREFIX = '@@Response/kcsapi/'
+
+const API_MAP_START = 'api_req_map/start'
+const API_MAP_NEXT = 'api_req_map/next'
+const API_BATTLERESULT = 'api_req_sortie/battleresult'
+const API_COMBINED_BATTLERESULT = 'api_req_combined_battle/battleresult'
+const API_PORT = 'api_port/port'
 
 // research.md §4 で挙げた、出撃 1 回を再構成するのに必要な API
 const DUMP_TARGETS = [
-  'api_req_map/start',
-  'api_req_map/next',
-  'api_req_sortie/battleresult',
-  'api_req_combined_battle/battleresult',
-  'api_port/port',
+  API_MAP_START,
+  API_MAP_NEXT,
+  API_BATTLERESULT,
+  API_COMBINED_BATTLERESULT,
+  API_PORT,
 ]
 
 /*
    ファイルへのダンプは副作用なので、reducer から直接 import しない。
 
-   静的 import にすると reducer をテストするだけで fs-extra と
+   静的 import にすると reducer をテストするだけで fs と
    window.APPDATA_PATH が必要になってしまう。
    副作用の実行主体を差し替え可能にしておくことで、
    reducer は純粋関数のままテストできる。
@@ -24,18 +45,49 @@ const setDumpSink = sink => {
 }
 
 /*
-   Step 1 の暫定 state。
-   本番のデータモデル（sessions / records / inFlight）は Step 2 で入れる。
-   今は「アクションが本当に届いているか」を UI で確認できれば十分。
+   辺ID → マス文字の変換には poi の store.fcd.map が要るが、
+   プラグインの reducer は (state, action) しか受け取らず root state に届かない。
+   アクションにも fcd は載っていない（body / postBody / time のみ）。
+
+   そこで dumpSink と同じ要領で、fcd を読む関数を index.es から注入する。
+   reducer から外部を読むのは原則としては不純だが、fcd は
+   dispatch で変化しない静的な参照データなので、ここでは許容する。
+   （これを「純粋にする」ために変換を表示時へ動かすと、辺→マスが多対一である以上
+     到達判定を誤る。plan.md の「マス文字の変換タイミング = 記録時」を参照）
+
+   未設定なら null を返し、resolveSpot が "?23" にフォールバックする。
  */
+let routeTableProvider = () => null
+
+const setRouteTableProvider = provider => {
+  routeTableProvider = provider ?? (() => null)
+}
+
+const getRouteTableFor = mapId => {
+  try {
+    return routeTableProvider(mapId) ?? null
+  } catch (err) {
+    console.error('[drop-counter] route テーブルの取得に失敗しました', err)
+    return null
+  }
+}
+
 const initState = {
+  sessions: [],
+  // 記録先セッション。null の間は出撃を記録しない
+  activeSessionId: null,
+  records: [],
+  // 出撃中の作りかけレコード。永続化対象外
+  inFlight: null,
+  // 直前の port で観測した資材。出撃中の増減を出す基準点。永続化対象外
+  lastMaterials: null,
   // 直近に観測した対象 API を新しい順に保持する。UI の動作確認用
   observed: [],
 }
 
 const MAX_OBSERVED = 20
 
-const isDumpTarget = actionType => {
+const isApiTarget = actionType => {
   if (!actionType.startsWith(ACTION_PREFIX)) {
     return false
   }
@@ -47,42 +99,186 @@ const isDumpTarget = actionType => {
    そのため (state = initState) の既定引数は undefined の時しか発火せず、
    {} が渡ると initState のフィールドが生えないまま素通りしてしまう。
    毎回ここで形を整えておく。
+
+   ⚠️ 新しいフィールドを足したら、必ずここにもフォールバックを足すこと。
+   スプレッドの既定値だけでは、null や壊れた型が入ってきた時に守れない。
  */
 const normalize = state => ({
   ...initState,
   ...state,
+  sessions: Array.isArray(state?.sessions) ? state.sessions : [],
+  records: Array.isArray(state?.records) ? state.records : [],
   observed: Array.isArray(state?.observed) ? state.observed : [],
+  activeSessionId: state?.activeSessionId ?? null,
+  inFlight: state?.inFlight ?? null,
+  lastMaterials: state?.lastMaterials ?? null,
 })
 
-const reducer = (state = initState, action) => {
-  const current = normalize(state)
+const findSession = (state, sessionId) =>
+  state.sessions.find(s => s.id === sessionId) ?? null
 
-  if (!isDumpTarget(action.type)) {
-    return current
-  }
+const getActiveSession = state =>
+  state.activeSessionId == null ? null : findSession(state, state.activeSessionId)
 
-  /*
-     ファイルへの追記は副作用。state には件数と概要だけ残す。
-     sink 未設定（テスト時など）なら何もしない。
-
-     ダンプの失敗で dispatch 全体を落とさないよう、ここで境界を張る。
-     reducer が throw すると poi のタブごと壊れる。
-   */
+/*
+   ダンプの失敗で dispatch 全体を落とさないよう境界を張る。
+   reducer が throw すると poi のタブごと壊れる。
+ */
+const runDumpSink = action => {
   try {
     dumpSink?.(action)
   } catch (err) {
     console.error('[drop-counter] ダンプに失敗しました', err)
   }
+}
 
-  const entry = {
-    path: action.type.slice(ACTION_PREFIX.length),
-    at: Date.now(),
+const pushObserved = (state, path) => ({
+  ...state,
+  observed: [{ path, at: Date.now() }, ...state.observed].slice(0, MAX_OBSERVED),
+})
+
+/*
+   出撃開始。activeSessionId が null なら何もしない（記録 OFF）。
+ */
+const handleMapStart = (state, body, now) => {
+  const session = getActiveSession(state)
+  if (!session) {
+    return state
   }
-
+  const mapId = toMapKey(body?.api_maparea_id, body?.api_mapinfo_no)
   return {
-    ...current,
-    observed: [entry, ...current.observed].slice(0, MAX_OBSERVED),
+    ...state,
+    inFlight: startSortie({
+      body,
+      session,
+      routeTable: getRouteTableFor(mapId),
+      now,
+    }),
   }
 }
 
-export { reducer, initState, setDumpSink, DUMP_TARGETS }
+const handleMapNext = (state, body) => {
+  if (!state.inFlight) {
+    return state
+  }
+  return {
+    ...state,
+    inFlight: advanceSortie(state.inFlight, {
+      body,
+      routeTable: getRouteTableFor(state.inFlight.mapId),
+    }),
+  }
+}
+
+const handleBattleResult = (state, body) => {
+  if (!state.inFlight) {
+    return state
+  }
+  return { ...state, inFlight: recordBattle(state.inFlight, { body }) }
+}
+
+/*
+   母港。出撃の確定はここ。
+
+   api_port/port は起動時や出撃以外の操作でも飛んでくるので、
+   inFlight が非 null の時だけ確定処理を行う。
+   そして **処理後は無条件に inFlight をクリアする**。
+   （エラーや想定外の遷移で作りかけが残り続けると、次の出撃に混ざる）
+
+   lastMaterials は毎回の port で更新する。出撃中の増減の基準点になる。
+ */
+const handlePort = (state, body, now) => {
+  const materialsAfter = parseMaterials(body?.api_material)
+  const next = { ...state, lastMaterials: materialsAfter, inFlight: null }
+
+  if (!state.inFlight) {
+    return next
+  }
+
+  // 出撃開始時のセッションで確定する。出撃中に切り替わっても記録先はぶれない
+  const session = findSession(state, state.inFlight.sessionId)
+  const record = finishSortie(state.inFlight, {
+    session,
+    materialsBefore: state.lastMaterials,
+    materialsAfter,
+    now,
+  })
+
+  return { ...next, records: [...state.records, record] }
+}
+
+const handleApiAction = (state, action, path) => {
+  const body = action.body
+  const now = action.time ?? Date.now()
+
+  switch (path) {
+    case API_MAP_START:
+      return handleMapStart(state, body, now)
+    case API_MAP_NEXT:
+      return handleMapNext(state, body)
+    case API_BATTLERESULT:
+    case API_COMBINED_BATTLERESULT:
+      return handleBattleResult(state, body)
+    case API_PORT:
+      return handlePort(state, body, now)
+    default:
+      return state
+  }
+}
+
+const reducer = (state = initState, action) => {
+  const current = normalize(state)
+
+  switch (action.type) {
+    case SESSION_CREATE:
+      return {
+        ...current,
+        sessions: [...current.sessions, action.session],
+        activeSessionId: action.session.id,
+      }
+
+    case SESSION_SELECT:
+      return { ...current, activeSessionId: action.sessionId ?? null }
+
+    case SESSION_UPDATE:
+      return {
+        ...current,
+        sessions: current.sessions.map(s =>
+          s.id === action.sessionId ? { ...s, ...action.patch, id: s.id } : s,
+        ),
+      }
+
+    case SESSION_ARCHIVE:
+      return {
+        ...current,
+        sessions: current.sessions.map(s =>
+          s.id === action.sessionId ? { ...s, archived: action.archived } : s,
+        ),
+        // 畳んだセッションが記録先のままだと、以後の出撃が黙って積まれる
+        activeSessionId:
+          action.archived && current.activeSessionId === action.sessionId
+            ? null
+            : current.activeSessionId,
+      }
+
+    default:
+      break
+  }
+
+  if (!isApiTarget(action.type)) {
+    return current
+  }
+
+  runDumpSink(action)
+
+  const path = action.type.slice(ACTION_PREFIX.length)
+  return pushObserved(handleApiAction(current, action, path), path)
+}
+
+export {
+  reducer,
+  initState,
+  setDumpSink,
+  setRouteTableProvider,
+  DUMP_TARGETS,
+}
