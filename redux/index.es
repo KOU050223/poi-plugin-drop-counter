@@ -46,13 +46,14 @@ const setDumpSink = sink => {
 }
 
 /*
-   辺ID → マス文字の変換には poi の store.fcd.map が要るが、
-   プラグインの reducer は (state, action) しか受け取らず root state に届かない。
-   アクションにも fcd は載っていない（body / postBody / time のみ）。
+   辺ID → マス文字の変換には poi の store.fcd.map が要る。
+   poi はプラグイン reducer の第3引数に root state を渡しているため、
+   provider にその root state を渡して route を取り出す。
+   reducer 実行中に getStore() を直接呼ぶと、ネストした combineReducers が
+   キャッシュをプラグイン state に差し替えており fcd を読めない。
 
-   そこで dumpSink と同じ要領で、fcd を読む関数を index.es から注入する。
-   reducer から外部を読むのは原則としては不純だが、fcd は
-   dispatch で変化しない静的な参照データなので、ここでは許容する。
+   poi 依存のデータ取得を純粋ロジックから分けるため、参照関数自体は
+   dumpSink と同じ要領で index.es から注入する。
    （これを「純粋にする」ために変換を表示時へ動かすと、辺→マスが多対一である以上
      到達判定を誤る。plan.md の「マス文字の変換タイミング = 記録時」を参照）
 
@@ -64,9 +65,9 @@ const setRouteTableProvider = provider => {
   routeTableProvider = provider ?? (() => null)
 }
 
-const getRouteTableFor = mapId => {
+const getRouteTableFor = (mapId, rootState) => {
   try {
-    return routeTableProvider(mapId) ?? null
+    return routeTableProvider(mapId, rootState) ?? null
   } catch (err) {
     console.error('[drop-counter] route テーブルの取得に失敗しました', err)
     return null
@@ -141,7 +142,7 @@ const pushObserved = (state, path) => ({
 /*
    出撃開始。activeSessionId が null なら何もしない（記録 OFF）。
  */
-const handleMapStart = (state, body, now) => {
+const handleMapStart = (state, body, now, rootState) => {
   const session = getActiveSession(state)
   if (!session) {
     return state
@@ -152,13 +153,13 @@ const handleMapStart = (state, body, now) => {
     inFlight: startSortie({
       body,
       session,
-      routeTable: getRouteTableFor(mapId),
+      routeTable: getRouteTableFor(mapId, rootState),
       now,
     }),
   }
 }
 
-const handleMapNext = (state, body) => {
+const handleMapNext = (state, body, rootState) => {
   if (!state.inFlight) {
     return state
   }
@@ -166,7 +167,7 @@ const handleMapNext = (state, body) => {
     ...state,
     inFlight: advanceSortie(state.inFlight, {
       body,
-      routeTable: getRouteTableFor(state.inFlight.mapId),
+      routeTable: getRouteTableFor(state.inFlight.mapId, rootState),
     }),
   }
 }
@@ -204,15 +205,15 @@ const handlePort = (state, now) => {
   return { ...next, records: [...state.records, record] }
 }
 
-const handleApiAction = (state, action, path) => {
+const handleApiAction = (state, action, path, rootState) => {
   const body = action.body
   const now = action.time ?? Date.now()
 
   switch (path) {
     case API_MAP_START:
-      return handleMapStart(state, body, now)
+      return handleMapStart(state, body, now, rootState)
     case API_MAP_NEXT:
-      return handleMapNext(state, body)
+      return handleMapNext(state, body, rootState)
     case API_BATTLERESULT:
     case API_COMBINED_BATTLERESULT:
       return handleBattleResult(state, body)
@@ -223,7 +224,7 @@ const handleApiAction = (state, action, path) => {
   }
 }
 
-const reducer = (state = initState, action) => {
+const reducer = (state = initState, action, rootState) => {
   const current = normalize(state)
 
   switch (action.type) {
@@ -276,7 +277,7 @@ const reducer = (state = initState, action) => {
   runDumpSink(action)
 
   const path = action.type.slice(ACTION_PREFIX.length)
-  return pushObserved(handleApiAction(current, action, path), path)
+  return pushObserved(handleApiAction(current, action, path, rootState), path)
 }
 
 export {

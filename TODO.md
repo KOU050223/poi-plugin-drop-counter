@@ -10,14 +10,14 @@
 
 ## 現在地
 
-**Step 3 の実装完了。次は poi 再起動をまたぐ実機確認。**
+**表示上の航路・艦娘名を修正済み。次は poi 再起動をまたぐ実機確認。**
 
 `records.json` への保存・復元、observer、データバージョン、ホワイトリストを実装した。
 一時ディレクトリを使う自動テストでは保存・復元を確認済み。
 poi 実機で「セッション作成 → 出撃 → poi 再起動 → 記録復元」を確認する必要がある。
 
 ```bash
-npm test    # 84 件すべて通過（依存ゼロ・poi 起動不要）
+npm test    # 90 件すべて通過（依存ゼロ・poi 起動不要）
 ```
 
 ---
@@ -59,6 +59,13 @@ npm test    # 84 件すべて通過（依存ゼロ・poi 起動不要）
 - [x] 同期復元後に observer を登録し、起動時の状態競合を回避
 - [x] 一時ファイル + rename による保存
 - [x] テスト 74 → 84 件
+
+### 表示改善
+
+- [x] reducer 第3引数の root state から `fcd.map` を読み、今後のマスを記録時に解決
+- [x] 保存済みの `?辺ID` を `rawSpots` と現在の fcd から表示時に再解決
+- [x] ドロップ艦IDを `const.$ships` の艦娘名で表示
+- [x] テスト 84 → 90 件
 
 ---
 
@@ -116,7 +123,7 @@ npm test    # 84 件すべて通過（依存ゼロ・poi 起動不要）
 | `Cannot read properties of undefined` | poi が `store.ext` に `{}` を先に置くため、reducer の既定引数が発火しない | reducer 側で `normalize()`、selector 側でフィールド単位のフォールバック |
 | reducer のテストで `fs-extra` が見つからない | reducer が副作用モジュールを静的 import していた | `setDumpSink` で注入する形にした |
 | 描画中に画面が落ちる | `getDumpFilePath()` が `mkdirSync` していた | パス計算と副作用を分離 |
-| reducer から `fcd.map` に届かない | プラグインの reducer は `(state, action)` のみ。アクションにも fcd は載っていない | `setRouteTableProvider` で `index.es` から `getStore('fcd.map')` を注入 |
+| 航路がすべて `?3→?2→?1` になる | reducer 中の `getStore()` はネストした `combineReducers` のキャッシュ（プラグイン state）を参照し、`fcd.map` に届かない | reducer 第3引数の root state を provider に渡す。保存済みの値は `rawSpots` から表示時に再解決 |
 | **ボタンを押しても画面が変わらない** | selector が `state.ext[パッケージ名]` を読んでいた。正しくは **`state.ext[パッケージ名]._`**。poi は reducer を `combineReducers({_: func})` で包むので 1 段深い | `selectors/index.es` に集約し、`_` 込みの形をテストで固定した |
 
 > `_` の件は Step 1 では気付けなかった。`observed` が常に空配列になるが、

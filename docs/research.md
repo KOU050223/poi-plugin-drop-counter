@@ -180,15 +180,20 @@ maps?.[`${Math.floor((mapId ?? 0) / 10)}-${(mapId ?? 0) % 10}`]?.route?.[...]
 - 同 177/188 行が `maproutes?.[i]?.[1]` / `([beg, end], i) => ...` と読んでおり、
   `[1]` が到着マスであることの裏付けになる
 
-### 【確認済み】reducer から fcd には届かない
+### 【確認済み】reducer の第3引数から root state を読む
 
-プラグインの reducer は `(state, action)` しか受け取らず root state に届かない。
-アクション側にも fcd は載っていない（実データのダンプで
-`dumpedAt / type / time / postBody / body` のみと確認）。
+poi の独自 `combineReducers` は各 reducer に第3引数を渡しており、
+プラグイン reducer にも root state が届く。`secureExtensionConfig` と
+ネストした `combineReducers({ _: func })` を通っても第3引数は保持される。
 
-そのため `index.es` から `setRouteTableProvider` で注入している
-（`setDumpSink` と同じ注入パターン）。fcd は dispatch で変化しない
-静的な参照データなので、reducer から読んでも実行順に依存しない。
+一方、reducer 実行中の `getStore()` は使えない。各階層の `combineReducers` が
+`getStore.cache` をその階層の state に差し替えるため、プラグイン reducer 内では
+`getStore('fcd.map')` がプラグイン state を起点に検索して `undefined` になる。
+実機で全航路が `?3→?2→?1` になった原因はこれだった。
+
+そのため `index.es` から `setRouteTableProvider` で参照関数を注入しつつ、
+参照元には reducer 第3引数の `rootState.fcd.map` を使う。保存済みレコードは
+`rawSpots` と現在の fcd から表示時に再解決し、過去の `?辺ID` も救済する。
 
 ### 落とし穴: `api_no` はマス番号ではなく「辺（ルート）ID」
 
@@ -440,13 +445,13 @@ interface SortieState {
   "id": "...",
   "startedAt": 1753500000000,
   "mapId": "49-3",
-  "eventLabel": "2026夏",       // 後述
-  "spots": [31, 23, 40],        // api_no の列（表示時に文字へ変換）
+  "sessionId": "...",
+  "spots": ["R", "Q", "Z1"],    // 記録時に解決したマス文字
+  "rawSpots": [31, 23, 40],     // 未解決値を後から救済するための api_no
   "reached": true,              // 目標マスに到達したか
   "rank": "S",                  // 到達時の勝利ランク
   "drops": [530],               // ドロップ艦の api_ship_id
-  "retreatedAt": null,          // 未到達なら最終マスの api_no
-  "materials": { "fuel": -350, "ammo": -420, "steel": 0, "bauxite": -120 }
+  "retreatedAt": null           // 未到達なら最終マスの文字
 }
 ```
 

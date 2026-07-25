@@ -10,6 +10,7 @@ import {
   activeSessionIdSelector,
   activeSessionSelector,
 } from '../selectors/index.es'
+import * as selectors from '../selectors/index.es'
 
 /*
    poi が プラグインの state を store に組み込む形を再現する。
@@ -93,5 +94,20 @@ describe('selector のフォールバック', () => {
       activeSessionId: null,
     })
     assert.equal(activeSessionSelector(store), null)
+  })
+})
+
+describe('艦娘名の表示', () => {
+  test('艦娘IDをマスタデータの名前へ変換する', () => {
+    const ships = {
+      34: { api_id: 34, api_name: '暁' },
+      71: { api_id: 71, api_name: '利根' },
+    }
+    assert.equal(selectors.resolveShipName(ships, 71), '利根')
+    assert.equal(selectors.resolveShipName(ships, 34), '暁')
+  })
+
+  test('マスタに無い艦娘も空表示にせずIDを識別できる', () => {
+    assert.equal(selectors.resolveShipName({}, 530), '艦娘 #530')
   })
 })

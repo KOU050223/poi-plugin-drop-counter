@@ -9,6 +9,7 @@ const PACKAGE_NAME = 'poi-plugin-drop-counter'
 
 // 毎回新しい配列を返すと useSelector が再描画し続けるので固定の空配列を使う
 const EMPTY = []
+const EMPTY_OBJECT = {}
 
 /*
    reducer の state は store.ext[パッケージ名]._ に入る。**`_` が要る。**
@@ -43,6 +44,13 @@ const activeSessionIdSelector = state => extSelector(state)?.activeSessionId ?? 
 
 const inFlightSelector = state => extSelector(state)?.inFlight ?? null
 
+const fcdMapSelector = state => state.fcd?.map ?? null
+
+const masterShipsSelector = state => state.const?.$ships ?? EMPTY_OBJECT
+
+const resolveShipName = (masterShips, shipId) =>
+  masterShips?.[shipId]?.api_name ?? `艦娘 #${shipId}`
+
 const activeSessionSelector = state => {
   const id = activeSessionIdSelector(state)
   if (id == null) {
@@ -59,4 +67,7 @@ export {
   activeSessionIdSelector,
   inFlightSelector,
   activeSessionSelector,
+  fcdMapSelector,
+  masterShipsSelector,
+  resolveShipName,
 }

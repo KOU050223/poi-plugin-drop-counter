@@ -1,7 +1,9 @@
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { toMapKey, getRouteTable, resolveSpot, isUnresolved } from '../redux/spot.es'
+import * as spot from '../redux/spot.es'
+
+const { toMapKey, getRouteTable, resolveSpot, isUnresolved } = spot
 
 /*
    research.md §3 で実データ(fcd map.json, データ版数 2026/07/08/01)から
@@ -175,5 +177,29 @@ describe('isUnresolved', () => {
     assert.doesNotThrow(() => isUnresolved(undefined))
     assert.doesNotThrow(() => isUnresolved(null))
     assert.equal(isUnresolved(undefined), false)
+  })
+})
+
+describe('保存済みの未解決マスの表示', () => {
+  test('rawSpots と現在の route から "?辺ID" をマス文字へ直す', () => {
+    const routeTable = getRouteTable(fcdMap, '49-3')
+    assert.deepEqual(
+      spot.resolveSpotHistory(['?17', '?31'], [17, 31], routeTable),
+      ['Q', 'R'],
+    )
+  })
+
+  test('route にまだ無い辺は "?辺ID" のまま残す', () => {
+    assert.deepEqual(
+      spot.resolveSpotHistory(['?999'], [999], route49_3),
+      ['?999'],
+    )
+  })
+
+  test('古いレコードに rawSpots が無くても元の表示を保つ', () => {
+    assert.deepEqual(
+      spot.resolveSpotHistory(['?17'], undefined, route49_3),
+      ['?17'],
+    )
   })
 })

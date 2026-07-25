@@ -235,7 +235,7 @@ README の例でいえば「E1-3花月、桐堀り」がちょうど1セッシ�
 | イベント識別 | **セッション**（目標の組に名前を付ける単位） | 海域IDがイベント間で使い回される。集計キーが `sessionId` 一本になり selectors が単純化。README の「E1-3花月・桐堀り」がそのまま1単位 |
 | 記録の ON/OFF | `activeSessionId` が null なら記録しない | 堀っていない時の通常出撃が混ざらない |
 | エントリ形式 | `.es` | poi が Babel 処理するのでビルド不要 |
-| `fcd.map` の参照経路 | `index.es` から `setRouteTableProvider` で注入 | プラグインの reducer は `(state, action)` しか受け取らず root state に届かない。アクションにも fcd は載っていない（`body`/`postBody`/`time` のみ）。`setDumpSink` と同じ注入パターンに揃えた。fcd は dispatch で変化しない静的データなので、reducer から読んでも実行順に依存しない |
+| `fcd.map` の参照経路 | reducer 第3引数の root state を `setRouteTableProvider` 経由で読む | reducer 中の `getStore()` はネストした `combineReducers` のキャッシュを指し、プラグイン state から `fcd.map` を探して失敗する。第3引数なら root state が保持される。保存済みの未解決値は `rawSpots` から表示時にも再解決する |
 | `rank` の採り方 | 「目標マスでの戦闘」のランク。最後の戦闘ではない | 堀りの目標マスはボスとは限らず、通過して先へ進むことがある。`inFlight` に戦闘ごとの `{spot, rank, drops}` を持ち、`api_port/port` で目標マスの分を引く。永続フォーマットは変えない |
 | `drops` の採り方 | 全戦闘の和（重複除去） | 目標マス以外で出たドロップも堀りの成果 |
 | 資材 | **記録しない** | 実データ 5 出撃で、**出撃消費は `api_req_map/start` の時点で既に引かれ、直前の `api_port/port` に反映済み**と判明（research.md）。port 間の差分に残るのは自然回復だけで、消費として意味を成さない。バケツ消費も見えなくなるが、嘘の数字を出すよりよい。堀りの主目的（到達率・ドロップ）には影響しない |

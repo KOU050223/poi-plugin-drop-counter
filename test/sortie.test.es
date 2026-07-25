@@ -303,6 +303,21 @@ describe('api_port/port の防御', () => {
 })
 
 describe('マス文字が解決できない場合', () => {
+  test('poi から渡される root state の fcd.map で解決する', () => {
+    setRouteTableProvider((mapId, rootState) => rootState?.fcd?.map?.[mapId]?.route)
+    const rootState = {
+      fcd: {
+        map: {
+          '2-2': { route: ROUTE_2_2 },
+        },
+      },
+    }
+    let state = withSession({ targetSpot: 'C' })
+    state = reducer(state, mapStart(3), rootState)
+
+    assert.deepEqual(state.inFlight.spots, ['C'])
+  })
+
   test('route テーブルが無ければ "?23" 形式で残る', () => {
     // 新イベント直後は fcd が未整備。あとから再解決できるよう辺IDを残す
     setRouteTableProvider(() => null)

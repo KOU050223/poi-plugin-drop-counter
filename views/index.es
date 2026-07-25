@@ -8,7 +8,11 @@ import {
   activeSessionIdSelector,
   activeSessionSelector,
   inFlightSelector,
+  fcdMapSelector,
+  masterShipsSelector,
+  resolveShipName,
 } from '../selectors'
+import { getRouteTable, resolveSpotHistory } from '../redux/spot'
 
 const formatTime = at => new Date(at).toLocaleTimeString('ja-JP')
 
@@ -24,6 +28,15 @@ const DropCounterMain = () => {
   const activeSessionId = useSelector(activeSessionIdSelector)
   const activeSession = useSelector(activeSessionSelector)
   const inFlight = useSelector(inFlightSelector)
+  const fcdMap = useSelector(fcdMapSelector)
+  const masterShips = useSelector(masterShipsSelector)
+  const inFlightSpots = inFlight
+    ? resolveSpotHistory(
+        inFlight.spots,
+        inFlight.rawSpots,
+        getRouteTable(fcdMap, inFlight.mapId),
+      )
+    : []
 
   return (
     <div style={{ padding: 8, overflowY: 'auto', height: '100%' }}>
@@ -61,7 +74,7 @@ const DropCounterMain = () => {
         <Card style={{ marginTop: 8 }}>
           <h5 className="bp6-heading">出撃中</h5>
           <div>
-            {inFlight.mapId} : {inFlight.spots.join(' → ')}
+            {inFlight.mapId} : {inFlightSpots.join(' → ')}
           </div>
         </Card>
       )}
@@ -72,20 +85,28 @@ const DropCounterMain = () => {
           <p className="bp6-text-muted">まだありません。出撃すると記録されます。</p>
         ) : (
           <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-            {records.slice().reverse().map(r => (
-              <li key={r.id} style={{ marginBottom: 4 }}>
-                <Tag minimal style={{ marginRight: 8 }}>{formatTime(r.startedAt)}</Tag>
-                <Tag minimal intent={r.reached ? 'success' : 'none'} style={{ marginRight: 8 }}>
-                  {r.reached ? `到達 ${r.rank ?? '-'}` : `撤退 ${r.retreatedAt ?? '-'}`}
-                </Tag>
-                <code>{r.spots.join('→')}</code>
-                {r.drops.length > 0 && (
-                  <Tag intent="warning" style={{ marginLeft: 8 }}>
-                    ドロップ {r.drops.join(', ')}
+            {records.slice().reverse().map(r => {
+              const spots = resolveSpotHistory(
+                r.spots,
+                r.rawSpots,
+                getRouteTable(fcdMap, r.mapId),
+              )
+              const retreatedAt = spots[spots.length - 1] ?? r.retreatedAt ?? '-'
+              return (
+                <li key={r.id} style={{ marginBottom: 4 }}>
+                  <Tag minimal style={{ marginRight: 8 }}>{formatTime(r.startedAt)}</Tag>
+                  <Tag minimal intent={r.reached ? 'success' : 'none'} style={{ marginRight: 8 }}>
+                    {r.reached ? `到達 ${r.rank ?? '-'}` : `撤退 ${retreatedAt}`}
                   </Tag>
-                )}
-              </li>
-            ))}
+                  <code>{spots.join('→')}</code>
+                  {r.drops.length > 0 && (
+                    <Tag intent="warning" style={{ marginLeft: 8 }}>
+                      ドロップ {r.drops.map(id => resolveShipName(masterShips, id)).join(', ')}
+                    </Tag>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         )}
       </Card>

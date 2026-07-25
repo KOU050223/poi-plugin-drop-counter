@@ -56,4 +56,28 @@ const resolveSpot = (routeTable, apiNo) => {
 const isUnresolved = spot =>
   typeof spot === 'string' && spot.startsWith(UNRESOLVED_PREFIX)
 
-export { toMapKey, getRouteTable, resolveSpot, isUnresolved, UNRESOLVED_PREFIX }
+/*
+   fcd が取得される前に保存されたレコードを、現在の route で表示用に救済する。
+   解決済みの値はそのまま保ち、未解決値だけ対応する rawSpots から引き直す。
+ */
+const resolveSpotHistory = (spots, rawSpots, routeTable) => {
+  if (!Array.isArray(spots)) {
+    return []
+  }
+  return spots.map((spot, index) => {
+    if (!isUnresolved(spot)) {
+      return spot
+    }
+    const rawSpot = rawSpots?.[index]
+    return rawSpot == null ? spot : resolveSpot(routeTable, rawSpot)
+  })
+}
+
+export {
+  toMapKey,
+  getRouteTable,
+  resolveSpot,
+  resolveSpotHistory,
+  isUnresolved,
+  UNRESOLVED_PREFIX,
+}

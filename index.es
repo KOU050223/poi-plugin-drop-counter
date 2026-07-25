@@ -17,12 +17,14 @@ setDumpSink(dumpApiAction)
 /*
    マス文字の解決に必要な fcd.map も、同じ要領でここから注入する。
 
-   reducer は (state, action) しか受け取らず root state に届かないため、
-   poi の getStore() をこの層で閉じ込める。
-   fcd は dispatch で変わらない静的な参照データなので、
-   reducer から読んでも実行順に依存しない。
+   poi はプラグイン reducer の第3引数に root state を渡す。
+   reducer 実行中の getStore() はネストした combineReducers の state を
+   指すことがあるため、第3引数を優先して読む。
+   getStore() は reducer 外から呼ばれた場合のフォールバック。
  */
-setRouteTableProvider(mapId => getRouteTable(getStore('fcd.map'), mapId))
+setRouteTableProvider((mapId, rootState) =>
+  getRouteTable(rootState?.fcd?.map ?? getStore('fcd.map'), mapId),
+)
 
 const pluginDidLoad = () => {
   /*
