@@ -30,6 +30,30 @@ const getDumpFilePath = () => {
 }
 
 /*
+   api_port/port は所持艦全隻（実測 160 隻）を含み 1 回で数百 KB になる。
+   堀りでは数十回出撃するので、そのまま溜めると数十 MB に膨らむ。
+   ここで見たいのは資材だけなので api_ship などは落とす。
+ */
+const PORT_KEEP_KEYS = ['api_material', 'api_basic', 'api_combined_flag']
+
+const slimBody = action => {
+  const body = action.body
+  if (!body || !action.type.endsWith('api_port/port')) {
+    return body
+  }
+
+  const slim = {}
+  for (const key of PORT_KEEP_KEYS) {
+    if (key in body) {
+      slim[key] = body[key]
+    }
+  }
+  // 落とした結果を後から誤解しないよう、元のキー一覧は残す
+  slim.$omittedKeys = Object.keys(body).filter(k => !PORT_KEEP_KEYS.includes(k))
+  return slim
+}
+
+/*
    出撃 1 回で start / next×N / battleresult / port と複数回発火するため、
    上書きではなく追記でなければ最後の 1 件しか残らない。
  */
@@ -55,7 +79,7 @@ const appendDump = action => {
     type: action.type,
     time: action.time,
     postBody: action.postBody,
-    body: action.body,
+    body: slimBody(action),
   })
 
   writeFileSync(filePath, `${JSON.stringify(entries.slice(-MAX_ENTRIES), null, 2)}\n`)
@@ -74,4 +98,4 @@ const dumpApiAction = action => {
   }
 }
 
-export { dumpApiAction, getDumpFilePath }
+export { dumpApiAction, getDumpFilePath, slimBody }

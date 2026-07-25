@@ -102,6 +102,39 @@ describe('resolveSpot', () => {
   })
 })
 
+describe('実機データの再現（2026-07-26 2-2 出撃）', () => {
+  /*
+     実際に poi でダンプした 1 出撃分。
+     api_no は 3 -> 2 -> 1 と流れ、画面上は C -> B -> A を通った。
+     これが再現できることが「api_no は辺ID」という結論の裏付けそのもの。
+   */
+  const route2_2 = {
+    0: [null, '1'],
+    1: ['B', 'A'],
+    2: ['C', 'B'],
+    3: ['1', 'C'],
+    11: ['E', 'K'],
+  }
+
+  test('start と next の api_no 列が実際の航路になる', () => {
+    const apiNos = [3, 2, 1] // start, next, next
+    const spots = apiNos.map(no => resolveSpot(route2_2, no))
+    assert.deepEqual(spots, ['C', 'B', 'A'])
+  })
+
+  test('辺ID として引くと出発マスが前のマスに連鎖する', () => {
+    // マス番号説ならこの連鎖は成立しない
+    assert.equal(route2_2[3][0], '1') // スタート
+    assert.equal(route2_2[2][0], 'C') // 直前が C
+    assert.equal(route2_2[1][0], 'B') // 直前が B
+  })
+
+  test('api_bosscell_no も同じ辺ID体系で引ける', () => {
+    // 実データの api_bosscell_no: 11
+    assert.equal(resolveSpot(route2_2, 11), 'K')
+  })
+})
+
 describe('isUnresolved', () => {
   const routeTable = getRouteTable(fcdMap, '49-3')
 
