@@ -1,0 +1,24 @@
+{
+  "name": "poi-plugin-drop-counter",
+  "version": "0.1.0",
+  "description": "堀りの出撃回数・到達率・撤退マス・ドロップを自動でカウントする",
+  "main": "index.es",
+  "scripts": {
+    "test": "node --import ./test/loader.mjs --test \"test/**/*.test.es\""
+  },
+  "keywords": [
+    "kancolle",
+    "poi",
+    "poi-plugin"
+  ],
+  "license": "MIT",
+  "poiPlugin": {
+    "title": "Drop Counter",
+    "description": "堀りの自動カウント",
+    "icon": "fa/list-ol",
+    "priority": 20,
+    "apiVer": {}
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}
