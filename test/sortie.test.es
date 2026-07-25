@@ -3,7 +3,12 @@ import assert from 'node:assert/strict'
 
 import { reducer, setRouteTableProvider } from '../redux/index.es'
 import { createSession, selectSession, archiveSession } from '../redux/actions.es'
-import { parseMaterials, diffMaterials, extractDrops } from '../redux/sortie.es'
+import {
+  parseMaterials,
+  diffMaterials,
+  judgeMaterialsConfidence,
+  extractDrops,
+} from '../redux/sortie.es'
 
 /*
    出撃 1 回を、実データ（api-dump.json、2-2 の 1 出撃）と同じ形の
@@ -117,6 +122,40 @@ describe('diffMaterials', () => {
   })
 })
 
+describe('judgeMaterialsConfidence', () => {
+  test('基準点が無ければ unknown（差分ではなく現在値が入っている）', () => {
+    assert.equal(judgeMaterialsConfidence({ fuel: 17132, ammo: 25660 }, false), 'unknown')
+  })
+
+  test('燃料が増えていたら contaminated', () => {
+    // 実データで観測した 17129 → 17132 のケース
+    assert.equal(judgeMaterialsConfidence({ fuel: 3, ammo: -420 }, true), 'contaminated')
+  })
+
+  test('弾薬が増えていたら contaminated', () => {
+    assert.equal(judgeMaterialsConfidence({ fuel: -350, ammo: 65 }, true), 'contaminated')
+  })
+
+  test('燃料・弾薬がどちらも減っていれば reliable', () => {
+    assert.equal(judgeMaterialsConfidence({ fuel: -350, ammo: -420 }, true), 'reliable')
+  })
+
+  test('鋼材やボーキが増えていても reliable のまま', () => {
+    /*
+       鋼材・ボーキは出撃で動かないことがあり、遠征帰投と区別が付かない。
+       ここまで見ると遠征を回しながらの通常プレイで全レコードが
+       contaminated になり、ラベルの情報量がゼロになる。
+     */
+    const diff = { fuel: -350, ammo: -420, steel: 500, bauxite: 120 }
+    assert.equal(judgeMaterialsConfidence(diff, true), 'reliable')
+  })
+
+  test('燃料・弾薬が横ばい（0）でも reliable', () => {
+    // 増えた証拠が無いので contaminated とは言えない
+    assert.equal(judgeMaterialsConfidence({ fuel: 0, ammo: 0 }, true), 'reliable')
+  })
+})
+
 describe('extractDrops', () => {
   test('api_get_ship が無ければドロップ無し', () => {
     assert.deepEqual(extractDrops({ api_ship_id: [1513, 1518] }), [])
@@ -185,6 +224,40 @@ describe('出撃レコードの構築', () => {
     assert.equal(r.endedAt, 9000)
     assert.equal(r.materials.fuel, 3)
     assert.equal(state.inFlight, null)
+  })
+
+  test('資材の信頼度がレコードに載る', () => {
+    withRoute()
+    let state = withSession({ targetSpot: 'K' })
+
+    // 出撃前 17129 → 出撃後 17132。燃料が増えているので混入の証拠あり
+    state = reducer(state, port(17129, 500))
+    state = reducer(state, mapStart(11, 1000))
+    state = reducer(state, port(17132, 9000))
+
+    assert.equal(state.records[0].materialsConfidence, 'contaminated')
+  })
+
+  test('燃料が減った出撃なら reliable', () => {
+    withRoute()
+    let state = withSession({ targetSpot: 'K' })
+    state = reducer(state, port(17500, 500))
+    state = reducer(state, mapStart(11, 1000))
+    state = reducer(state, port(17150, 9000))
+
+    const r = state.records[0]
+    assert.equal(r.materials.fuel, -350)
+    assert.equal(r.materialsConfidence, 'reliable')
+  })
+
+  test('基準点となる port を観測していなければ unknown', () => {
+    // poi 起動直後にいきなり出撃した場合など
+    withRoute()
+    let state = withSession({ targetSpot: 'K' })
+    state = reducer(state, mapStart(11, 1000))
+    state = reducer(state, port(17132, 9000))
+
+    assert.equal(state.records[0].materialsConfidence, 'unknown')
   })
 
   test('start の api_no も spots に積まれる（初手のマスが欠落しない）', () => {

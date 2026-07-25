@@ -10,13 +10,14 @@
 
 ## 現在地
 
-**Step 1 完了。次は Step 2（出撃レコードの構築）。**
+**Step 2 完了。次は Step 3（永続化）。**
 
-poi 上でプラグインが動作し、API ダンプが取得できている。
-実データで未決事項の検証も済んでいる。
+reducer が出撃 1 回を 1 レコードに畳めるようになった。
+ただし **まだ実機で 1 出撃分を確認していない**（次セッションの最初にやる）。
+永続化がまだなので、poi を再起動すると `records` は消える。
 
 ```bash
-npm test    # 41 件すべて通過（依存ゼロ・poi 起動不要）
+npm test    # 78 件すべて通過（依存ゼロ・poi 起動不要）
 ```
 
 ---
@@ -30,29 +31,38 @@ npm test    # 41 件すべて通過（依存ゼロ・poi 起動不要）
 - [x] `debug/api-dump.es` — 対象 5 パスを JSON に追記
 - [x] `redux/spot.es` — 辺ID → マス文字の変換（`resolveSpot`）
 - [x] テスト環境（`node --test` + `.es` loader）
-- [x] **実データ 1 出撃分を取得し未決事項を検証**（下記「確定した事項」）
+- [x] **実データ 1 出撃分を取得し未決事項を検証**
+
+### Step 2: 出撃レコードの構築
+
+- [x] `redux/actions.es` — セッションの作成・選択・更新・アーカイブ
+- [x] `redux/sortie.es` — レコード構築の純粋関数
+- [x] `redux/index.es` — 上記を束ねた reducer
+- [x] `setRouteTableProvider` — `fcd.map` を `index.es` から注入
+- [x] 資材の信頼度ラベル（`materialsConfidence`）
+- [x] 暫定 UI（セッション作成ボタン + レコード一覧）
+- [x] テスト 41 → 78 件
 
 ---
 
-## 次にやること: Step 2（出撃レコードの構築）
+## 次にやること
 
-plan.md の Step 2 を参照。実装順の目安:
+### まず: 実機で 1 出撃
 
-- [ ] セッションのデータモデル（`sessions` / `activeSessionId`）
-- [ ] `api_req_map/start` → `inFlight` 生成
-      - `activeSessionId` が null なら何もしない
-      - **`start` の `api_no` も `spots` に積む**（初手のマスが欠落する）
-- [ ] `api_req_map/next` → `spots` 追記
-- [ ] `battleresult`（通常・連合の両方）→ `rank`, `drops`
-      - **ドロップは `api_get_ship`。無い時はキーごと存在しない**
-      - `api_ship_id` は敵艦IDなので使わない
-- [ ] `api_port/port` → 確定して `records` へ push
-      - `inFlight` が非 null の時だけ確定し、処理後は無条件にクリア
-      - `api_material` は `api_id` 1〜8 でマッピング
-- [ ] reducer のテスト（アクション列 → 期待レコード）
+- [ ] poi でプラグインを開き「新規セッションを作って記録開始」
+- [ ] 1 出撃してレコードが 1 件積まれることを確認
+- [ ] `spots` が正しいマス文字になっているか（`?23` になっていないか）
+- [ ] 目標マスは暫定 UI で設定できないので、`reached` は false になる想定
 
-> reducer は純粋関数なので poi を起動せずテストできる。
-> 副作用は `setDumpSink` と同じ要領で注入する。
+### Step 3: 永続化
+
+plan.md の Step 3 を参照。
+
+- [ ] `store/p-state.es`（ezexped の p-state パターン）
+- [ ] `~/Library/Application Support/poi/drop-counter/records.json`
+- [ ] `pluginDidLoad` で復元、`redux-observers` で変化時に保存
+- [ ] `$dataVersion` を持たせマイグレーション可能に
+- [ ] `inFlight` / `lastMaterials` / `observed` は永続化対象外
 
 ---
 
@@ -60,12 +70,12 @@ plan.md の Step 2 を参照。実装順の目安:
 
 | 項目 | 必要なもの | 影響 |
 |---|---|---|
-| `api_get_flag` の 3 要素の意味 | **ドロップありの出撃** | ドロップ判定の確証。`api_get_ship` の有無で代用できるので Step 2 は進められる |
-| 連合艦隊 `battleresult` の差異 | **連合艦隊での出撃** | 連合艦隊のドロップ記録 |
-| 資材差分の基準点 | 設計判断 | 出撃中に自然回復・遠征帰投で資材が動く（実測で燃料が増えていた） |
+| `api_get_ship` の中身 | **ドロップありの出撃** | ドロップ艦IDの取り出し方。今は `api_ship_id` を読む想定で、想定外の形なら「ドロップ無し」に倒している |
+| `api_get_flag` の 3 要素の意味 | **ドロップありの出撃** | ドロップ判定の確証。`api_get_ship` の有無で代用できている |
+| 連合艦隊 `battleresult` の差異 | **連合艦隊での出撃** | 連合艦隊のドロップ記録。今は通常艦隊と同じ経路で処理している |
 | 既存 Logbook データの取り込み | — | やるかどうか（優先度低） |
 
-ダンプは動き続けているので、上2つは出撃を重ねれば自然に集まる。
+ダンプは動き続けているので、上3つは出撃を重ねれば自然に集まる。
 
 ---
 
@@ -90,6 +100,7 @@ plan.md の Step 2 を参照。実装順の目安:
 | `Cannot read properties of undefined` | poi が `store.ext` に `{}` を先に置くため、reducer の既定引数が発火しない | reducer 側で `normalize()`、selector 側でフィールド単位のフォールバック |
 | reducer のテストで `fs-extra` が見つからない | reducer が副作用モジュールを静的 import していた | `setDumpSink` で注入する形にした |
 | 描画中に画面が落ちる | `getDumpFilePath()` が `mkdirSync` していた | パス計算と副作用を分離 |
+| reducer から `fcd.map` に届かない | プラグインの reducer は `(state, action)` のみ。アクションにも fcd は載っていない | `setRouteTableProvider` で `index.es` から `getStore('fcd.map')` を注入 |
 
 ### 開発コマンド
 

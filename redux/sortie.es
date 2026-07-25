@@ -75,6 +75,46 @@ const diffMaterials = (before, after) => {
 }
 
 /*
+   資材差分の信頼度。records に materialsConfidence として載せ、
+   集計側が「この数字をどう見せるか」を決める材料にする。
+
+   reliable    ... 出撃消費としてほぼ信用できる。混入の証拠が見当たらない
+   contaminated... 基準点はあるが、他要因が混ざった証拠がある（燃料が増えた等）
+   unknown     ... 差分として意味を成さない。基準点が無く、現在値そのものが入っている
+ */
+const MATERIALS_RELIABLE = 'reliable'
+const MATERIALS_CONTAMINATED = 'contaminated'
+const MATERIALS_UNKNOWN = 'unknown'
+
+/*
+   資材差分の信頼度を判定する。
+
+   出撃中の資材増減には、出撃消費のほかに自然回復・遠征帰投・任務報酬が混ざる。
+   API の payload だけでは切り分けられない（research.md の未決事項）ので、
+   「混入したか否か」を完全には言えない。ここで判定できるのは
+   **混入の証拠が観測できたか** までで、reliable も「証拠が無かった」の意。
+
+   判定材料は燃料と弾薬に絞る:
+   - この 2 つは出撃すれば必ず減る。増えていれば他要因の混入が確定する
+   - 鋼材・ボーキは出撃で動かないことがあり、遠征帰投との区別が付かないので見ない
+   - 全資材を対象にすると、遠征を回しながら堀る通常のプレイで
+     ほぼ全レコードが contaminated になり、ラベルの情報量がゼロになる
+ */
+const judgeMaterialsConfidence = (diff, hasBaseline) => {
+  if (!hasBaseline) {
+    return MATERIALS_UNKNOWN
+  }
+
+  // 燃料・弾薬は出撃で必ず減る。
+  // 増えていれば自然回復・遠征帰投が混ざった証拠
+  if (diff.fuel > 0 || diff.ammo > 0) {
+    return MATERIALS_CONTAMINATED
+  }
+
+  return MATERIALS_RELIABLE
+}
+
+/*
    battleresult からドロップ艦の艦娘IDを取り出す。
 
    ⚠️ トップレベルの api_ship_id は使わない。あれは敵艦の艦種ID配列
@@ -177,6 +217,8 @@ const finishSortie = (inFlight, { session, materialsBefore, materialsAfter, now 
   // 全戦闘のドロップを重複なくまとめる
   const drops = [...new Set(inFlight.battles.flatMap(b => b.drops))]
 
+  const materials = diffMaterials(materialsBefore, materialsAfter)
+
   return {
     id: String(inFlight.startedAt),
     sessionId: inFlight.sessionId,
@@ -190,15 +232,21 @@ const finishSortie = (inFlight, { session, materialsBefore, materialsAfter, now 
     drops,
     // 未到達なら最終マス。到達したなら null（撤退マス集計の対象外）
     retreatedAt: reached ? null : inFlight.spots[inFlight.spots.length - 1] ?? null,
-    materials: diffMaterials(materialsBefore, materialsAfter),
+    materials,
+    // 上の materials をどこまで信用してよいか。集計側の表示判断に使う
+    materialsConfidence: judgeMaterialsConfidence(materials, materialsBefore != null),
   }
 }
 
 export {
   MATERIAL_KEY_BY_ID,
   MATERIAL_KEYS,
+  MATERIALS_RELIABLE,
+  MATERIALS_CONTAMINATED,
+  MATERIALS_UNKNOWN,
   parseMaterials,
   diffMaterials,
+  judgeMaterialsConfidence,
   extractDrops,
   startSortie,
   advanceSortie,

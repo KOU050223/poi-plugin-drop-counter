@@ -107,6 +107,16 @@ const DropCounterMain = () => {
                     ドロップ {r.drops.join(', ')}
                   </Tag>
                 )}
+                {r.materialsConfidence === 'reliable' && (
+                  <span style={{ marginLeft: 8, opacity: 0.7 }}>
+                    燃{r.materials.fuel} 弾{r.materials.ammo} バケツ{r.materials.instantRepair}
+                  </span>
+                )}
+                {r.materialsConfidence === 'contaminated' && (
+                  <Tag minimal style={{ marginLeft: 8 }} title="自然回復・遠征帰投が混ざっています">
+                    資材参考値
+                  </Tag>
+                )}
               </li>
             ))}
           </ul>
