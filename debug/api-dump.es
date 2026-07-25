@@ -13,17 +13,6 @@ import { join } from 'path-extra'
    出撃を 1 回すれば上記が確定するので、Step 2 以降は不要になる。
  */
 
-// research.md §4 で挙げた、出撃 1 回を再構成するのに必要な API
-const DUMP_TARGETS = [
-  'api_req_map/start',
-  'api_req_map/next',
-  'api_req_sortie/battleresult',
-  'api_req_combined_battle/battleresult',
-  'api_port/port',
-]
-
-const ACTION_PREFIX = '@@Response/kcsapi/'
-
 // ダンプが際限なく膨らまないように上限を設ける。古いものから捨てる
 const MAX_ENTRIES = 500
 
@@ -32,14 +21,6 @@ const getDumpFilePath = () => {
   const dir = join(APPDATA_PATH, 'drop-counter')
   ensureDirSync(dir)
   return join(dir, 'api-dump.json')
-}
-
-const isDumpTarget = actionType => {
-  if (!actionType.startsWith(ACTION_PREFIX)) {
-    return false
-  }
-  const path = actionType.slice(ACTION_PREFIX.length)
-  return DUMP_TARGETS.includes(path)
 }
 
 /*
@@ -74,13 +55,11 @@ const appendDump = action => {
 }
 
 /*
-   reducer から呼ぶ副作用。state は一切触らない。
-   Step 2 で本物の reducer を書いたら、この呼び出しごと消す。
+   reducer に注入する副作用（setDumpSink 経由）。state は一切触らない。
+   対象 API の判定は reducer 側で済んでいるので、ここでは書き込むだけ。
+   Step 2 で本物の reducer を書いたら、この配線ごと消す。
  */
 const dumpApiAction = action => {
-  if (!isDumpTarget(action.type)) {
-    return
-  }
   try {
     appendDump(action)
   } catch (err) {
@@ -88,4 +67,4 @@ const dumpApiAction = action => {
   }
 }
 
-export { dumpApiAction, getDumpFilePath, DUMP_TARGETS }
+export { dumpApiAction, getDumpFilePath }

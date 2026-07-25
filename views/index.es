@@ -9,13 +9,22 @@ const PACKAGE_NAME = 'poi-plugin-drop-counter'
 /*
    store.ext[パッケージ名] に reducer の state が入る。
    package.json で poiPlugin.id を省略しているのでキーはパッケージ名そのもの。
+
+   キーは存在するが中身が {} というタイミングがあるので、
+   「キーの有無」ではなくフィールド単位でフォールバックする。
  */
-const extSelector = state => state.ext[PACKAGE_NAME] || { observed: [] }
+// 毎回新しい配列を返すと useSelector が再描画し続けるので固定の空配列を使う
+const EMPTY = []
+
+const observedSelector = state => {
+  const observed = state.ext?.[PACKAGE_NAME]?.observed
+  return Array.isArray(observed) ? observed : EMPTY
+}
 
 const formatTime = at => new Date(at).toLocaleTimeString('ja-JP')
 
 const DropCounterMain = () => {
-  const { observed } = useSelector(extSelector)
+  const observed = useSelector(observedSelector)
 
   return (
     <div style={{ padding: 8, overflowY: 'auto', height: '100%' }}>
