@@ -20,6 +20,7 @@ import {
   inFlightSelector,
   fcdMapSelector,
   masterShipsSelector,
+  masterMapareasSelector,
   resolveShipName,
   getShipOptions,
   shipMatchesQuery,
@@ -29,6 +30,7 @@ import {
   getMapOptions,
   getRouteTable,
   getSpotOptions,
+  formatMapLabel,
   resolveSpotHistory,
 } from '../redux/spot'
 
@@ -61,6 +63,7 @@ const DropCounterMain = () => {
   const inFlight = useSelector(inFlightSelector)
   const fcdMap = useSelector(fcdMapSelector)
   const masterShips = useSelector(masterShipsSelector)
+  const masterMapareas = useSelector(masterMapareasSelector)
   const targetShipIds = Array.isArray(activeSession?.targetShipIds)
     ? activeSession.targetShipIds
     : EMPTY_TARGET_SHIP_IDS
@@ -112,6 +115,16 @@ const DropCounterMain = () => {
         {activeSession ? (
           <>
             記録中: <b>{activeSession.name || activeSession.id}</b>
+            {' / 目標海域 '}
+            <Tag minimal>
+              {activeSession.mapId == null
+                ? '未設定'
+                : formatMapLabel(
+                    activeSession.mapId,
+                    masterMapareas,
+                    new Date(activeSession.createdAt),
+                  )}
+            </Tag>
             {' / 目標マス '}
             <Tag minimal>{activeSession.targetSpot ?? '未設定'}</Tag>
           </>
@@ -180,7 +193,7 @@ const DropCounterMain = () => {
               <option value="">海域を選択</option>
               {mapOptions.map(mapId => (
                 <option key={mapId} value={mapId}>
-                  {mapId}
+                  {formatMapLabel(mapId, masterMapareas)}
                 </option>
               ))}
             </HTMLSelect>
@@ -331,7 +344,9 @@ const DropCounterMain = () => {
         <Card style={{ marginTop: 8 }}>
           <h5 className="bp6-heading">出撃中</h5>
           <div>
-            {inFlight.mapId} : {inFlightSpots.join(' → ')}
+            {formatMapLabel(inFlight.mapId, masterMapareas, new Date(inFlight.startedAt))}
+            {' : '}
+            {inFlightSpots.join(' → ')}
           </div>
         </Card>
       )}
@@ -371,6 +386,9 @@ const DropCounterMain = () => {
               const retreatedAt = r.retreatedAt ?? '-'
               return (
                 <li key={r.id} style={{ marginBottom: 4 }}>
+                  <Tag minimal style={{ marginRight: 8 }}>
+                    {formatMapLabel(r.mapId, masterMapareas, new Date(r.startedAt))}
+                  </Tag>
                   <Tag minimal style={{ marginRight: 8 }}>{formatTime(r.startedAt)}</Tag>
                   <Tag minimal intent={r.reached ? 'success' : 'none'} style={{ marginRight: 8 }}>
                     {r.reached ? `到達 ${r.rank ?? '-'}` : `撤退 ${retreatedAt}`}

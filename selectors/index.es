@@ -47,6 +47,7 @@ const inFlightSelector = state => extSelector(state)?.inFlight ?? null
 const fcdMapSelector = state => state.fcd?.map ?? null
 
 const masterShipsSelector = state => state.const?.$ships ?? EMPTY_OBJECT
+const masterMapareasSelector = state => state.const?.$mapareas ?? EMPTY_OBJECT
 
 const resolveShipName = (masterShips, shipId) =>
   masterShips?.[shipId]?.api_name ?? `艦娘 #${shipId}`
@@ -152,6 +153,7 @@ export {
   activeSessionSelector,
   fcdMapSelector,
   masterShipsSelector,
+  masterMapareasSelector,
   resolveShipName,
   getShipOptions,
   shipMatchesQuery,

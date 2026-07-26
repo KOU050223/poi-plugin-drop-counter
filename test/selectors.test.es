@@ -68,6 +68,7 @@ describe('selector のフォールバック', () => {
     assert.deepEqual(sessionsSelector({}), [])
     assert.equal(activeSessionIdSelector({ ext: {} }), null)
     assert.equal(activeSessionSelector({ ext: {} }), null)
+    assert.deepEqual(selectors.masterMapareasSelector({}), {})
   })
 
   test('中身が {} のタイミングでも落ちない', () => {
@@ -94,6 +95,12 @@ describe('selector のフォールバック', () => {
       activeSessionId: null,
     })
     assert.equal(activeSessionSelector(store), null)
+  })
+
+  test('poiの海域マスタを取得する', () => {
+    const mapareas = { 62: { api_id: 62, api_type: 1 } }
+
+    assert.equal(selectors.masterMapareasSelector({ const: { $mapareas: mapareas } }), mapareas)
   })
 })
 

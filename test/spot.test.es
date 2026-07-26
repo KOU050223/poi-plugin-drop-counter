@@ -235,3 +235,28 @@ describe('セッション設定の候補', () => {
     assert.deepEqual(spot.getSpotOptions(null, null), [])
   })
 })
+
+describe('海域の表示名', () => {
+  const mapareas = {
+    2: { api_id: 2, api_name: '南西諸島海域', api_type: 0 },
+    62: { api_id: 62, api_name: '期間限定海域', api_type: 1 },
+  }
+
+  test('開催中イベントを年・季節・E番号で表示する', () => {
+    assert.equal(
+      spot.formatMapLabel('62-1', mapareas, new Date('2026-07-26T00:00:00+09:00')),
+      '62-1 (2026夏 E1-1)',
+    )
+    assert.equal(
+      spot.formatMapLabel('62-5', mapareas, new Date('2026-07-26T00:00:00+09:00')),
+      '62-5 (2026夏 E5-1)',
+    )
+  })
+
+  test('通常海域とメタデータにない過去海域は内部IDのまま表示する', () => {
+    const now = new Date('2026-07-26T00:00:00+09:00')
+
+    assert.equal(spot.formatMapLabel('2-2', mapareas, now), '2-2')
+    assert.equal(spot.formatMapLabel('49-3', mapareas, now), '49-3')
+  })
+})

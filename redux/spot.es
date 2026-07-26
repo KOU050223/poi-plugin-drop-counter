@@ -92,6 +92,32 @@ const getSpotOptions = (fcdMap, mapId) => {
     .sort(naturalSort)
 }
 
+const getSeasonLabel = month => {
+  if (month === 12 || month <= 2) {
+    return '冬'
+  }
+  if (month <= 5) {
+    return '春'
+  }
+  if (month <= 8) {
+    return '夏'
+  }
+  return '秋'
+}
+
+const formatMapLabel = (mapId, mapareas, now = new Date()) => {
+  const match = /^(\d+)-(\d+)$/.exec(String(mapId ?? ''))
+  if (!match) {
+    return String(mapId ?? '')
+  }
+  const [, areaId, mapNo] = match
+  const maparea = mapareas?.[areaId]
+  if (Number(maparea?.api_type) !== 1 || Number.isNaN(now?.getTime?.())) {
+    return mapId
+  }
+  return `${mapId} (${now.getFullYear()}${getSeasonLabel(now.getMonth() + 1)} E${Number(mapNo)}-1)`
+}
+
 export {
   toMapKey,
   getRouteTable,
@@ -99,6 +125,7 @@ export {
   resolveSpotHistory,
   getMapOptions,
   getSpotOptions,
+  formatMapLabel,
   isUnresolved,
   UNRESOLVED_PREFIX,
 }
