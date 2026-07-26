@@ -3,15 +3,33 @@
   "version": "0.1.0",
   "description": "堀りの出撃回数・到達率・撤退マス・ドロップを自動でカウントする",
   "main": "index.es",
+  "files": [
+    "debug/",
+    "redux/",
+    "selectors/",
+    "store/",
+    "views/",
+    "index.es"
+  ],
   "scripts": {
-    "test": "node --import ./test/loader.mjs --test \"test/**/*.test.es\""
+    "test": "node --import ./test/loader.mjs --test \"test/**/*.test.es\"",
+    "prepublishOnly": "npm test"
   },
   "keywords": [
     "kancolle",
     "poi",
     "poi-plugin"
   ],
+  "author": "KOU050223",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KOU050223/poi-plugin-drop-counter.git"
+  },
+  "bugs": {
+    "url": "https://github.com/KOU050223/poi-plugin-drop-counter/issues"
+  },
+  "homepage": "https://github.com/KOU050223/poi-plugin-drop-counter#readme",
   "poiPlugin": {
     "title": "Drop Counter",
     "description": "堀りの自動カウント",

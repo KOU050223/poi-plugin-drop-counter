@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+
+version: '3'
+
+tasks:
+  default:
+    desc: 利用可能なタスクを一覧表示
+    cmds:
+      - task --list
+    silent: true
+
+  publish:
+    desc: 指定したバージョンを npm に公開（task publish -- 0.1.0）
+    preconditions:
+      - sh: test -n "{{.CLI_ARGS}}"
+        msg: "バージョンを指定してください: task publish -- 0.1.0"
+    cmds:
+      - npm version "{{.CLI_ARGS}}" --no-git-tag-version --allow-same-version
+      - npm publish --access public

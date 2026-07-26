@@ -1,25 +1,38 @@
 # poi-plugin-drop-counter
 
-poiのプラグインとして堀の自動カウントをしてくれるものを実装したい
+艦これブラウザツール [poi](https://poi.moe/) 用の、堀りを自動集計するプラグインです。
 
-## 欲しい機能
+## 機能
 
-- 堀目標の艦娘
-- 目的マス表示
-- 堀の自動カウント
-- 到達率
-- これまで出た艦娘の保存
-- どこで撤退したかのカウント
-- 資材の増減
-- できたらその目標マスでn%なのかを表示とか
+- 海域・目標マス・目標艦をまとめたセッションの作成と切り替え
+- 出撃回数、目標マス到達数・到達率の自動集計
+- 勝利ランク別、撤退マス別、ドロップ艦別の集計
+- 目標艦のドロップ数と到達あたりドロップ率
+- セッションと出撃記録の自動保存・復元
 
-## 例
+記録データは poi のアプリケーションデータ内に保存されます。
 
-E1-3花月、桐堀りは出撃59回
-S勝利43回、A勝利3回、P撤退3回、Q撤退2回、Q2撤退4回、V撤退4回
-※到達率46/59(78%)
+## インストール
+
+poi のプラグインディレクトリでインストールします。
+
+```bash
+cd ~/Library/Application\ Support/poi/plugins
+npm install poi-plugin-drop-counter
+```
+
+インストール後、poi のプラグイン設定で「Drop Counter」を有効にしてください。
 
 ## 開発
+
+Nix を使う場合は、開発環境に Node.js 22 と go-task が入ります。
+
+```bash
+nix develop
+
+# direnv を使う場合
+direnv allow
+```
 
 ```bash
 npm test          # 純粋ロジックのテスト（依存ゼロ・poi 起動不要）
@@ -29,14 +42,20 @@ npm link
 cd ~/Library/Application\ Support/poi/plugins && npm link poi-plugin-drop-counter
 ```
 
+## 公開
+
+`--` より後に公開するバージョンを渡します。
+
+```bash
+task publish -- 0.1.0
+```
+
 ## ドキュメント
 
-- [TODO.md](TODO.md) — **現在地**。進捗、次にやること、ハマったこと
-- [docs/research.md](docs/research.md) — 事前調査メモ（poi プラグインの仕組み、API、マス文字の解決方法、類似プラグイン調査）
-- [docs/plan.md](docs/plan.md) — 実装方針（データモデル、実装ステップ、設計判断）
+- [TODO.md](https://github.com/KOU050223/poi-plugin-drop-counter/blob/main/TODO.md) — 現在地
+- [docs/plan.md](https://github.com/KOU050223/poi-plugin-drop-counter/blob/main/docs/plan.md) — 実装方針
+- [docs/research.md](https://github.com/KOU050223/poi-plugin-drop-counter/blob/main/docs/research.md) — 調査記録
 
 ## 参考資料
 
-poiのプラグイン公式資料
-
-<https://dev.poi.moe/docs/plugin/introduction>
+[poi プラグイン公式資料](https://dev.poi.moe/docs/plugin/introduction)
