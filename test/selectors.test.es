@@ -111,17 +111,55 @@ describe('艦娘名の表示', () => {
     assert.equal(selectors.resolveShipName({}, 530), '艦娘 #530')
   })
 
-  test('名前を持つ艦娘を選択候補として名前順で返す', () => {
+  test('敵艦と改装後の艦を除き、改装前の味方艦だけを候補にする', () => {
     const ships = {
-      71: { api_id: 71, api_name: '利根' },
-      34: { api_id: 34, api_name: '暁' },
-      999: { api_id: 999 },
+      34: {
+        api_id: 34,
+        api_sortno: 71,
+        api_name: '暁',
+        api_yomi: 'あかつき',
+        api_aftershipid: '234',
+      },
+      71: {
+        api_id: 71,
+        api_sortno: 63,
+        api_name: '利根',
+        api_yomi: 'とね',
+        api_aftershipid: '188',
+      },
+      188: {
+        api_id: 188,
+        api_sortno: 63,
+        api_name: '利根改',
+        api_yomi: 'とね',
+        api_aftershipid: '0',
+      },
+      234: {
+        api_id: 234,
+        api_sortno: 71,
+        api_name: '暁改',
+        api_yomi: 'あかつき',
+        api_aftershipid: '0',
+      },
+      501: {
+        api_id: 501,
+        api_name: '駆逐イ級',
+        api_yomi: '-',
+      },
     }
 
     assert.deepEqual(selectors.getShipOptions(ships), [
-      { id: 34, name: '暁' },
-      { id: 71, name: '利根' },
+      { id: 34, name: '暁', yomi: 'あかつき' },
+      { id: 71, name: '利根', yomi: 'とね' },
     ])
+  })
+
+  test('艦名または読み仮名で検索できる', () => {
+    const ship = { id: 34, name: '暁', yomi: 'あかつき' }
+
+    assert.equal(selectors.shipMatchesQuery('暁', ship), true)
+    assert.equal(selectors.shipMatchesQuery('かつ', ship), true)
+    assert.equal(selectors.shipMatchesQuery('利根', ship), false)
   })
 })
 

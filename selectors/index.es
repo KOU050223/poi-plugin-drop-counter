@@ -55,13 +55,39 @@ const getShipOptions = masterShips => {
   if (!masterShips || typeof masterShips !== 'object') {
     return []
   }
+  const remodeledIds = new Set(
+    Object.values(masterShips)
+      .map(ship => Number(ship?.api_aftershipid))
+      .filter(id => Number.isFinite(id) && id > 0),
+  )
   return Object.entries(masterShips)
-    .filter(([, ship]) => typeof ship?.api_name === 'string' && ship.api_name.length > 0)
+    .filter(([key, ship]) => {
+      const id = ship?.api_id ?? Number(key)
+      return (
+        ship?.api_sortno > 0 &&
+        typeof ship.api_name === 'string' &&
+        ship.api_name.length > 0 &&
+        !remodeledIds.has(id)
+      )
+    })
     .map(([key, ship]) => ({
       id: ship.api_id ?? Number(key),
       name: ship.api_name,
+      yomi: typeof ship.api_yomi === 'string' ? ship.api_yomi : '',
     }))
     .sort((a, b) => a.name.localeCompare(b.name, 'ja'))
+}
+
+const normalizeSearchText = value =>
+  String(value ?? '').normalize('NFKC').trim().toLocaleLowerCase('ja')
+
+const shipMatchesQuery = (query, ship) => {
+  const normalizedQuery = normalizeSearchText(query)
+  return (
+    normalizedQuery.length === 0 ||
+    normalizeSearchText(ship?.name).includes(normalizedQuery) ||
+    normalizeSearchText(ship?.yomi).includes(normalizedQuery)
+  )
 }
 
 const increment = (counts, key) => {
@@ -128,5 +154,6 @@ export {
   masterShipsSelector,
   resolveShipName,
   getShipOptions,
+  shipMatchesQuery,
   summarizeRecords,
 }

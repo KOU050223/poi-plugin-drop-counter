@@ -1,6 +1,15 @@
 import React, { useMemo } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
-import { Card, Callout, Tag, Button, HTMLSelect, InputGroup } from '@blueprintjs/core'
+import {
+  Card,
+  Callout,
+  Tag,
+  Button,
+  HTMLSelect,
+  InputGroup,
+  MenuItem,
+} from '@blueprintjs/core'
+import { Select } from '@blueprintjs/select'
 
 import { clearRecords, createSession, selectSession, updateSession } from '../redux/actions'
 import {
@@ -13,6 +22,7 @@ import {
   masterShipsSelector,
   resolveShipName,
   getShipOptions,
+  shipMatchesQuery,
   summarizeRecords,
 } from '../selectors'
 import {
@@ -24,6 +34,23 @@ import {
 
 const formatTime = at => new Date(at).toLocaleTimeString('ja-JP')
 const EMPTY_TARGET_SHIP_IDS = []
+
+const renderShipOption = (ship, { handleClick, handleFocus, modifiers }) => {
+  if (!modifiers.matchesPredicate) {
+    return null
+  }
+  return (
+    <MenuItem
+      key={ship.id}
+      active={modifiers.active}
+      text={ship.name}
+      label={ship.yomi}
+      roleStructure="listoption"
+      onClick={handleClick}
+      onFocus={handleFocus}
+    />
+  )
+}
 
 const DropCounterMain = () => {
   const dispatch = useDispatch()
@@ -177,31 +204,34 @@ const DropCounterMain = () => {
               ))}
             </HTMLSelect>
             <div>
-              <HTMLSelect
-                value=""
-                aria-label="目標艦娘を追加"
-                onChange={event => {
-                  if (event.target.value) {
-                    dispatch(
-                      updateSession(activeSession.id, {
-                        targetShipIds: [
-                          ...targetShipIds,
-                          Number(event.target.value),
-                        ],
-                      }),
-                    )
-                  }
+              <Select
+                items={shipOptions.filter(ship => !targetShipIds.includes(ship.id))}
+                itemPredicate={shipMatchesQuery}
+                itemRenderer={renderShipOption}
+                inputProps={{ placeholder: '艦名・読みで検索' }}
+                noResults={
+                  <MenuItem
+                    disabled
+                    text="該当する艦娘がありません"
+                    roleStructure="listoption"
+                  />
+                }
+                onItemSelect={ship => {
+                  dispatch(
+                    updateSession(activeSession.id, {
+                      targetShipIds: [...targetShipIds, ship.id],
+                    }),
+                  )
                 }}
+                resetOnSelect
               >
-                <option value="">目標艦娘を追加</option>
-                {shipOptions
-                  .filter(ship => !targetShipIds.includes(ship.id))
-                  .map(ship => (
-                    <option key={ship.id} value={ship.id}>
-                      {ship.name}
-                    </option>
-                  ))}
-              </HTMLSelect>
+                <Button
+                  fill
+                  alignText="left"
+                  rightIcon="caret-down"
+                  text="目標艦娘を検索・追加"
+                />
+              </Select>
               {targetShipIds.map(shipId => (
                 <Tag
                   key={shipId}
