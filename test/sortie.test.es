@@ -226,16 +226,16 @@ describe('出撃レコードの構築', () => {
     assert.equal(r.rank, 'S', '目標マス B のランクを採るべき')
   })
 
-  test('ドロップは全戦闘から重複なく集める', () => {
+  test('ドロップは目標マスの戦闘だけから集める', () => {
     withRoute()
     let state = withSession({ targetSpot: 'K' })
     state = reducer(state, mapStart(1))
     state = reducer(state, battleResult('S', { api_ship_id: 530 }))
     state = reducer(state, mapNext(11))
-    state = reducer(state, battleResult('A', { api_ship_id: 530 }))
+    state = reducer(state, battleResult('A', { api_ship_id: 531 }))
     state = reducer(state, port())
 
-    assert.deepEqual(state.records[0].drops, [530])
+    assert.deepEqual(state.records[0].drops, [531])
   })
 
   test('連合艦隊の battleresult も同じ経路で拾う', () => {

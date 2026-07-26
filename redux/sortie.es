@@ -104,7 +104,8 @@ const recordBattle = (inFlight, { body }) => {
 
    - reached / rank はこの時点のセッションの targetSpot で確定させる。
      後から目標マスを変えても過去レコードは作り直さない（plan.md）
-   - drops は全戦闘の和。目標マス以外で出たドロップも堀りの成果なので拾う
+   - drops は「目標マスでの戦闘」の取得艦。ドロップ率の分母である
+     目標マス到達回数と条件を揃える
    - rank は「目標マスでの戦闘」のランク。目標マスで戦闘が無ければ null
 
    資材は記録しない。実データで**出撃消費は api_req_map/start の時点で
@@ -120,8 +121,8 @@ const finishSortie = (inFlight, { session, now }) => {
     ? null
     : inFlight.battles.find(b => b.spot === targetSpot) ?? null
 
-  // 全戦闘のドロップを重複なくまとめる
-  const drops = [...new Set(inFlight.battles.flatMap(b => b.drops))]
+  // 目標マスのドロップだけを重複なくまとめる
+  const drops = [...new Set(targetBattle?.drops ?? [])]
 
   return {
     id: String(inFlight.startedAt),
