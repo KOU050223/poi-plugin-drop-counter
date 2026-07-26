@@ -3,6 +3,7 @@ import {
   SESSION_SELECT,
   SESSION_UPDATE,
   SESSION_ARCHIVE,
+  RECORDS_CLEAR,
   P_STATE_READY,
 } from './actions'
 import { toMapKey } from './spot'
@@ -265,6 +266,9 @@ const reducer = (state = initState, action, rootState) => {
             ? null
             : current.activeSessionId,
       }
+
+    case RECORDS_CLEAR:
+      return { ...current, records: [] }
 
     default:
       break

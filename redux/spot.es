@@ -73,11 +73,32 @@ const resolveSpotHistory = (spots, rawSpots, routeTable) => {
   })
 }
 
+const naturalSort = (a, b) =>
+  a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+
+const getMapOptions = fcdMap =>
+  fcdMap && typeof fcdMap === 'object'
+    ? Object.keys(fcdMap).sort(naturalSort)
+    : []
+
+const getSpotOptions = (fcdMap, mapId) => {
+  const spots = mapId == null ? null : fcdMap?.[mapId]?.spots
+  if (!spots || typeof spots !== 'object') {
+    return []
+  }
+  return Object.entries(spots)
+    .filter(([, spot]) => spot?.[2] !== 'start')
+    .map(([name]) => name)
+    .sort(naturalSort)
+}
+
 export {
   toMapKey,
   getRouteTable,
   resolveSpot,
   resolveSpotHistory,
+  getMapOptions,
+  getSpotOptions,
   isUnresolved,
   UNRESOLVED_PREFIX,
 }

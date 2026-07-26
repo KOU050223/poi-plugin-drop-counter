@@ -12,6 +12,7 @@ const SESSION_CREATE = '@@drop-counter/session/create'
 const SESSION_SELECT = '@@drop-counter/session/select'
 const SESSION_UPDATE = '@@drop-counter/session/update'
 const SESSION_ARCHIVE = '@@drop-counter/session/archive'
+const RECORDS_CLEAR = '@@drop-counter/records/clear'
 const P_STATE_READY = '@@drop-counter/p-state/ready'
 
 /*
@@ -67,6 +68,10 @@ const archiveSession = (sessionId, archived = true) => ({
   archived,
 })
 
+const clearRecords = () => ({
+  type: RECORDS_CLEAR,
+})
+
 const pStateReady = pState => ({
   type: P_STATE_READY,
   pState,
@@ -77,10 +82,12 @@ export {
   SESSION_SELECT,
   SESSION_UPDATE,
   SESSION_ARCHIVE,
+  RECORDS_CLEAR,
   P_STATE_READY,
   createSession,
   selectSession,
   updateSession,
   archiveSession,
+  clearRecords,
   pStateReady,
 }

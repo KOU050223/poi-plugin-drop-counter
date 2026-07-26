@@ -203,3 +203,35 @@ describe('保存済みの未解決マスの表示', () => {
     )
   })
 })
+
+describe('セッション設定の候補', () => {
+  test('海域IDを数値順で返す', () => {
+    const maps = {
+      '49-3': { spots: {} },
+      '2-10': { spots: {} },
+      '2-2': { spots: {} },
+    }
+
+    assert.deepEqual(spot.getMapOptions(maps), ['2-2', '2-10', '49-3'])
+  })
+
+  test('開始地点を除いたマス文字を候補にする', () => {
+    const maps = {
+      '2-2': {
+        spots: {
+          1: [0, 0, 'start'],
+          C: [0, 0, ''],
+          A: [0, 0, ''],
+          K: [0, 0, 'boss'],
+        },
+      },
+    }
+
+    assert.deepEqual(spot.getSpotOptions(maps, '2-2'), ['A', 'C', 'K'])
+  })
+
+  test('fcd未取得や海域未選択なら空の候補を返す', () => {
+    assert.deepEqual(spot.getMapOptions(null), [])
+    assert.deepEqual(spot.getSpotOptions(null, null), [])
+  })
+})

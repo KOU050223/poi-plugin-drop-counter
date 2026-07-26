@@ -51,6 +51,63 @@ const masterShipsSelector = state => state.const?.$ships ?? EMPTY_OBJECT
 const resolveShipName = (masterShips, shipId) =>
   masterShips?.[shipId]?.api_name ?? `艦娘 #${shipId}`
 
+const getShipOptions = masterShips => {
+  if (!masterShips || typeof masterShips !== 'object') {
+    return []
+  }
+  return Object.entries(masterShips)
+    .filter(([, ship]) => typeof ship?.api_name === 'string' && ship.api_name.length > 0)
+    .map(([key, ship]) => ({
+      id: ship.api_id ?? Number(key),
+      name: ship.api_name,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'ja'))
+}
+
+const increment = (counts, key) => {
+  if (key != null) {
+    counts[key] = (counts[key] ?? 0) + 1
+  }
+}
+
+const summarizeRecords = (records, sessionId, targetShipIds = []) => {
+  const summary = {
+    sorties: 0,
+    reached: 0,
+    reachRate: 0,
+    ranks: {},
+    retreats: {},
+    drops: {},
+    targetDrops: 0,
+    targetDropRate: 0,
+  }
+  if (sessionId == null || !Array.isArray(records)) {
+    return summary
+  }
+
+  for (const record of records) {
+    if (record?.sessionId !== sessionId) {
+      continue
+    }
+    summary.sorties += 1
+    if (record.reached) {
+      summary.reached += 1
+      increment(summary.ranks, record.rank)
+    } else {
+      increment(summary.retreats, record.retreatedAt)
+    }
+    for (const shipId of record.drops ?? []) {
+      increment(summary.drops, shipId)
+      if (targetShipIds.includes(shipId)) {
+        summary.targetDrops += 1
+      }
+    }
+  }
+  summary.reachRate = summary.sorties === 0 ? 0 : summary.reached / summary.sorties
+  summary.targetDropRate = summary.reached === 0 ? 0 : summary.targetDrops / summary.reached
+  return summary
+}
+
 const activeSessionSelector = state => {
   const id = activeSessionIdSelector(state)
   if (id == null) {
@@ -70,4 +127,6 @@ export {
   fcdMapSelector,
   masterShipsSelector,
   resolveShipName,
+  getShipOptions,
+  summarizeRecords,
 }

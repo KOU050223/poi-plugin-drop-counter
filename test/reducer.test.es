@@ -2,7 +2,7 @@ import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { reducer, initState, setDumpSink } from '../redux/index.es'
-import { pStateReady } from '../redux/actions.es'
+import { clearRecords, pStateReady } from '../redux/actions.es'
 
 /*
    ファイル書き込みは index.es で注入される副作用なので、
@@ -107,6 +107,54 @@ describe('永続状態の復元', () => {
     assert.equal(state.activeSessionId, null)
     assert.deepEqual(state.records, [])
     assert.equal(state.ready, true)
+  })
+})
+
+describe('記録リセット', () => {
+  test('出撃レコードだけを削除し、セッション設定は残す', () => {
+    const before = {
+      ...initState,
+      sessions: [{ id: 's-1', name: '2-2 堀り' }],
+      activeSessionId: 's-1',
+      records: [{ id: 'r-1', spots: ['A'], drops: [] }],
+      ready: true,
+    }
+
+    const next = reducer(before, clearRecords())
+
+    assert.deepEqual(next.records, [])
+    assert.deepEqual(next.sessions, before.sessions)
+    assert.equal(next.activeSessionId, 's-1')
+  })
+
+  test('出撃中の作りかけは消さず、現在の出撃記録を継続する', () => {
+    const inFlight = {
+      sessionId: 's-1',
+      startedAt: 1000,
+      mapId: '2-2',
+      spots: ['C'],
+      rawSpots: [3],
+      battles: [],
+    }
+    const before = {
+      ...initState,
+      sessions: [{ id: 's-1' }],
+      activeSessionId: 's-1',
+      records: [{ id: 'r-1', spots: ['A'], drops: [] }],
+      inFlight,
+    }
+
+    const next = reducer(before, clearRecords())
+
+    assert.equal(next.inFlight, inFlight)
+
+    const afterReturn = reducer(next, {
+      ...dumpAction('api_port/port'),
+      time: 2000,
+    })
+    assert.equal(afterReturn.records.length, 1)
+    assert.equal(afterReturn.records[0].id, '1000')
+    assert.equal(afterReturn.inFlight, null)
   })
 })
 

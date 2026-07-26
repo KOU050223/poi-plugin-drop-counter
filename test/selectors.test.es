@@ -110,4 +110,73 @@ describe('艦娘名の表示', () => {
   test('マスタに無い艦娘も空表示にせずIDを識別できる', () => {
     assert.equal(selectors.resolveShipName({}, 530), '艦娘 #530')
   })
+
+  test('名前を持つ艦娘を選択候補として名前順で返す', () => {
+    const ships = {
+      71: { api_id: 71, api_name: '利根' },
+      34: { api_id: 34, api_name: '暁' },
+      999: { api_id: 999 },
+    }
+
+    assert.deepEqual(selectors.getShipOptions(ships), [
+      { id: 34, name: '暁' },
+      { id: 71, name: '利根' },
+    ])
+  })
+})
+
+describe('出撃集計', () => {
+  const records = [
+    { sessionId: 's-1', reached: true, rank: 'S', retreatedAt: null, drops: [71] },
+    { sessionId: 's-1', reached: true, rank: 'A', retreatedAt: null, drops: [71, 34] },
+    { sessionId: 's-1', reached: false, rank: null, retreatedAt: 'Q', drops: [] },
+    { sessionId: 's-1', reached: false, rank: null, retreatedAt: 'Q', drops: [45] },
+    { sessionId: 's-2', reached: true, rank: 'S', retreatedAt: null, drops: [999] },
+  ]
+
+  test('指定セッションの出撃数・到達数・到達率を算出する', () => {
+    const summary = selectors.summarizeRecords(records, 's-1')
+
+    assert.equal(summary.sorties, 4)
+    assert.equal(summary.reached, 2)
+    assert.equal(summary.reachRate, 0.5)
+  })
+
+  test('到達した出撃を勝利ランク別に数える', () => {
+    const summary = selectors.summarizeRecords(records, 's-1')
+
+    assert.deepEqual(summary.ranks, { S: 1, A: 1 })
+  })
+
+  test('未到達の出撃を撤退マス別に数える', () => {
+    const summary = selectors.summarizeRecords(records, 's-1')
+
+    assert.deepEqual(summary.retreats, { Q: 2 })
+  })
+
+  test('ドロップ艦を艦娘ID別に数える', () => {
+    const summary = selectors.summarizeRecords(records, 's-1')
+
+    assert.deepEqual(summary.drops, { 34: 1, 45: 1, 71: 2 })
+  })
+
+  test('目標艦のドロップ数と到達あたりのドロップ率を算出する', () => {
+    const summary = selectors.summarizeRecords(records, 's-1', [71, 34])
+
+    assert.equal(summary.targetDrops, 3)
+    assert.equal(summary.targetDropRate, 1.5)
+  })
+
+  test('セッション未選択なら空の集計を返す', () => {
+    assert.deepEqual(selectors.summarizeRecords(records, null), {
+      sorties: 0,
+      reached: 0,
+      reachRate: 0,
+      ranks: {},
+      retreats: {},
+      drops: {},
+      targetDrops: 0,
+      targetDropRate: 0,
+    })
+  })
 })
