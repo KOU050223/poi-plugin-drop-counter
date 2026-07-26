@@ -115,7 +115,7 @@ const formatMapLabel = (mapId, mapareas, now = new Date()) => {
   if (Number(maparea?.api_type) !== 1 || Number.isNaN(now?.getTime?.())) {
     return mapId
   }
-  return `${mapId} (${now.getFullYear()}${getSeasonLabel(now.getMonth() + 1)} E${Number(mapNo)}-1)`
+  return `${mapId} (${now.getFullYear()}${getSeasonLabel(now.getMonth() + 1)} E${Number(mapNo)})`
 }
 
 export {
