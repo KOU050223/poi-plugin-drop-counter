@@ -44,11 +44,20 @@ cd ~/Library/Application\ Support/poi/plugins && npm link poi-plugin-drop-counte
 
 ## 公開
 
-`--` より後に公開するバージョンを渡します。
+事前に npm へログインし、`main` ブランチの変更をすべてコミットします。
+`--` より後に、未公開のバージョンを渡してください。
 
 ```bash
-task publish -- 0.1.0
+npm login
+task publish -- 0.1.1
 ```
+
+公開タスクはテスト後にリリースコミットと `v0.1.1` 形式のタグを作成し、
+npm への公開が成功したらコミットとタグを GitHub へ push します。
+
+`npm version` より後に公開が失敗した場合、リリースコミットとタグは
+ローカルに残ります。原因を解消して `npm publish --access public` を再実行し、
+成功後にコミットとタグを push してください。
 
 ## ドキュメント
 

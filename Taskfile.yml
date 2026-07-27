@@ -10,10 +10,18 @@ tasks:
     silent: true
 
   publish:
-    desc: 指定したバージョンを npm に公開（task publish -- 0.1.0）
+    desc: リリースコミットとタグを作り、指定したバージョンを npm に公開
     preconditions:
       - sh: test -n "{{.CLI_ARGS}}"
-        msg: "バージョンを指定してください: task publish -- 0.1.0"
+        msg: "バージョンを指定してください: task publish -- 0.1.1"
+      - sh: test "$(git branch --show-current)" = "main"
+        msg: "main ブランチで実行してください"
+      - sh: test -z "$(git status --porcelain)"
+        msg: "未コミットの変更があります。先にコミットしてください"
+      - sh: npm whoami >/dev/null 2>&1
+        msg: "npm にログインしていません。先に npm login を実行してください"
     cmds:
-      - npm version "{{.CLI_ARGS}}" --no-git-tag-version --allow-same-version
+      - 'npm version "{{.CLI_ARGS}}" --message "release: v%s"'
       - npm publish --access public
+      - git push origin HEAD
+      - git push origin "v{{.CLI_ARGS}}"
