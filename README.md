@@ -14,7 +14,7 @@
 
 ## インストール
 
-poi のプラグインディレクトリでインストールします。
+poi のプラグイン設定で `poi-plugin-drop-counter`を入力してインストールボタンを押すか、ターミナルで以下を実行してください。
 
 ```bash
 cd ~/Library/Application\ Support/poi/plugins
@@ -25,7 +25,7 @@ npm install poi-plugin-drop-counter
 
 ## 開発
 
-Nix を使う場合は、開発環境に Node.js 22 と go-task が入ります。
+Nix を使う場合は、開発環境に Node.js 24 と go-task が入ります。
 
 ```bash
 nix develop

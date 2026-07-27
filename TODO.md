@@ -89,7 +89,7 @@ npm test    # 106 件すべて通過（依存ゼロ・poi 起動不要）
 - [x] npm 配布対象を実行時に必要なファイルへ限定
 - [x] README・パッケージメタデータ・MIT LICENSE を整備
 - [x] `task publish -- 0.1.0` 形式の公開タスクを追加
-- [x] Nix 開発環境（Node.js 22・go-task・nixfmt）を整備
+- [x] Nix 開発環境（Node.js 24・go-task・nixfmt）を整備
 
 ---
 
