@@ -141,7 +141,7 @@ const pushObserved = (state, path) => ({
 })
 
 /*
-   出撃開始。activeSessionId が null なら何もしない（記録 OFF）。
+   出撃開始。activeSessionId が null、または目標マップ以外なら記録しない。
  */
 const handleMapStart = (state, body, now, rootState) => {
   const session = getActiveSession(state)
@@ -149,6 +149,9 @@ const handleMapStart = (state, body, now, rootState) => {
     return state
   }
   const mapId = toMapKey(body?.api_maparea_id, body?.api_mapinfo_no)
+  if (mapId !== session.mapId) {
+    return { ...state, inFlight: null }
+  }
   return {
     ...state,
     inFlight: startSortie({

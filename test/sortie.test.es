@@ -30,10 +30,10 @@ const api = (path, body, time = 1000) => ({
   time,
 })
 
-const mapStart = (apiNo, time = 1000) =>
+const mapStart = (apiNo, time = 1000, mapareaId = 2, mapinfoNo = 2) =>
   api('api_req_map/start', {
-    api_maparea_id: 2,
-    api_mapinfo_no: 2,
+    api_maparea_id: mapareaId,
+    api_mapinfo_no: mapinfoNo,
     api_no: apiNo,
   }, time)
 
@@ -261,6 +261,18 @@ describe('記録の ON/OFF', () => {
     withRoute()
     let state = reducer(undefined, { type: '@@INIT' })
     state = reducer(state, mapStart(3))
+    state = reducer(state, mapNext(11))
+    state = reducer(state, battleResult('S'))
+    state = reducer(state, port())
+
+    assert.equal(state.inFlight, null)
+    assert.equal(state.records.length, 0)
+  })
+
+  test('目標マップ以外への出撃は記録しない', () => {
+    withRoute()
+    let state = withSession()
+    state = reducer(state, mapStart(3, 1000, 1, 1))
     state = reducer(state, mapNext(11))
     state = reducer(state, battleResult('S'))
     state = reducer(state, port())

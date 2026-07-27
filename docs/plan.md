@@ -119,7 +119,8 @@ README の例でいえば「E1-3花月、桐堀り」がちょうど1セッシ�
 }
 ```
 
-`activeSessionId` が null の間は出撃を記録しない。
+`activeSessionId` が null の間と、出撃先がアクティブなセッションの
+`mapId` と一致しない場合は出撃を記録しない。
 「堀っていない時の通常出撃」がデータに混ざるのを防ぐ、明示的な ON/OFF になる。
 
 ---
@@ -162,7 +163,8 @@ README の例でいえば「E1-3花月、桐堀り」がちょうど1セッシ�
 ### Step 2: 出撃レコードの構築 ← 完了（2026-07-26）
 
 - reducer で `@@Response/kcsapi/...` を処理（research.md §2, §4）
-- `api_req_map/start` → in-flight 生成（`activeSessionId` が null なら何もしない）
+- `api_req_map/start` → in-flight 生成（`activeSessionId` が null、または
+  出撃先がセッションの `mapId` と不一致なら何もしない）
   - **`start` の `api_no` も辺ID。これを `spots` に積み忘れると初手のマスが欠落する**
 - `api_req_map/next` → `spots` 追記
 - `battleresult`（通常・連合の両方）→ マスごとの `rank`, `drops`
@@ -241,6 +243,7 @@ README の例でいえば「E1-3花月、桐堀り」がちょうど1セッシ�
 | テスト | `node --test` + `.es` loader、純粋ロジックのみ | 依存ゼロ。poi ランタイム不要。集計の正しさがこのプラグインの価値そのもの |
 | イベント識別 | **セッション**（目標の組に名前を付ける単位） | 海域IDがイベント間で使い回される。集計キーが `sessionId` 一本になり selectors が単純化。README の「E1-3花月・桐堀り」がそのまま1単位 |
 | 記録の ON/OFF | `activeSessionId` が null なら記録しない | 堀っていない時の通常出撃が混ざらない |
+| 記録対象の海域 | 出撃開始時の `mapId` がアクティブなセッションの `mapId` と一致する場合だけ記録する | 記録を有効にしたまま別海域へ出撃しても、堀りの出撃回数・到達率に混ざらない |
 | エントリ形式 | `.es` | poi が Babel 処理するのでビルド不要 |
 | `fcd.map` の参照経路 | reducer 第3引数の root state を `setRouteTableProvider` 経由で読む | reducer 中の `getStore()` はネストした `combineReducers` のキャッシュを指し、プラグイン state から `fcd.map` を探して失敗する。第3引数なら root state が保持される。保存済みの未解決値は `rawSpots` から表示時にも再解決する |
 | `rank` の採り方 | 「目標マスでの戦闘」のランク。最後の戦闘ではない | 堀りの目標マスはボスとは限らず、通過して先へ進むことがある。`inFlight` に戦闘ごとの `{spot, rank, drops}` を持ち、`api_port/port` で目標マスの分を引く。永続フォーマットは変えない |
