@@ -1,70 +1,68 @@
 # poi-plugin-drop-counter
 
-艦これブラウザツール [poi](https://poi.moe/) 用の、堀りを自動集計するプラグインです。
+English | [日本語](https://github.com/KOU050223/poi-plugin-drop-counter/blob/main/README.ja.md)
 
-## 機能
+Automatically tracks ship-farming runs in [poi](https://poi.moe/), a browser tool for Kantai Collection.
 
-- 海域・目標マス・目標艦をまとめたセッションの作成と切り替え
-- 出撃回数、目標マス到達数・到達率の自動集計
-- 勝利ランク別、撤退マス別、対象マスでのドロップ艦別の集計
-- 対象マスでの目標艦取得数と、目標マス到達あたりのドロップ率
-- セッションと出撃記録の自動保存・復元
+## Features
 
-記録データは poi のアプリケーションデータ内に保存されます。
+- Create and switch between farming sessions, each with a map, target node, and target ships
+- Automatically track sortie count, target-node arrivals, and reach rate
+- Summarize results by victory rank, retreat node, and ships dropped at the target node
+- Track target-ship drops and calculate the drop rate per target-node arrival
+- Automatically save and restore sessions and sortie records
 
-## インストール
+Records are stored in poi's application data directory.
 
-poi のプラグイン設定で `poi-plugin-drop-counter`を入力してインストールボタンを押すか、ターミナルで以下を実行してください。
+## Installation
+
+Enter `poi-plugin-drop-counter` in poi's plugin settings and click the install button, or run:
 
 ```bash
 cd ~/Library/Application\ Support/poi/plugins
 npm install poi-plugin-drop-counter
 ```
 
-インストール後、poi のプラグイン設定で「Drop Counter」を有効にしてください。
+After installation, enable **Drop Counter** in poi's plugin settings.
 
-## 開発
+## Development
 
-Nix を使う場合は、開発環境に Node.js 24 と go-task が入ります。
+The Nix development environment includes Node.js 24 and go-task.
 
 ```bash
 nix develop
 
-# direnv を使う場合
+# With direnv
 direnv allow
 ```
 
 ```bash
-npm test          # 純粋ロジックのテスト（依存ゼロ・poi 起動不要）
+npm test          # Pure-logic tests; no dependencies or running poi instance required
 
-# poi に接続する
+# Link the plugin to poi
 npm link
 cd ~/Library/Application\ Support/poi/plugins && npm link poi-plugin-drop-counter
 ```
 
-## 公開
+## Publishing
 
-事前に npm へログインし、`main` ブランチの変更をすべてコミットします。
-`--` より後に、未公開のバージョンを渡してください。
+Log in to npm and commit all changes on the `main` branch first. Pass an unpublished version after `--`.
 
 ```bash
 npm login
 task publish -- 0.1.1
 ```
 
-公開タスクはテスト後にリリースコミットと `v0.1.1` 形式のタグを作成し、
-npm への公開が成功したらコミットとタグを GitHub へ push します。
+The publish task runs the tests, creates a release commit and a `v0.1.1`-style tag, publishes the package to npm, and then pushes the commit and tag to GitHub.
 
-`npm version` より後に公開が失敗した場合、リリースコミットとタグは
-ローカルに残ります。原因を解消して `npm publish --access public` を再実行し、
-成功後にコミットとタグを push してください。
+If publishing fails after `npm version`, the release commit and tag remain in the local repository. Resolve the problem, rerun `npm publish --access public`, and push the commit and tag after publication succeeds.
 
-## ドキュメント
+## Documentation
 
-- [TODO.md](https://github.com/KOU050223/poi-plugin-drop-counter/blob/main/TODO.md) — 現在地
-- [docs/plan.md](https://github.com/KOU050223/poi-plugin-drop-counter/blob/main/docs/plan.md) — 実装方針
-- [docs/research.md](https://github.com/KOU050223/poi-plugin-drop-counter/blob/main/docs/research.md) — 調査記録
+- [TODO.md](https://github.com/KOU050223/poi-plugin-drop-counter/blob/main/TODO.md) — current progress (Japanese)
+- [docs/plan.md](https://github.com/KOU050223/poi-plugin-drop-counter/blob/main/docs/plan.md) — implementation plan (Japanese)
+- [docs/research.md](https://github.com/KOU050223/poi-plugin-drop-counter/blob/main/docs/research.md) — research notes (Japanese)
 
-## 参考資料
+## Reference
 
-[poi プラグイン公式資料](https://dev.poi.moe/docs/plugin/introduction)
+[Official poi plugin documentation](https://dev.poi.moe/docs/plugin/introduction)

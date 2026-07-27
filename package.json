@@ -1,7 +1,7 @@
 {
   "name": "poi-plugin-drop-counter",
   "version": "0.1.1",
-  "description": "堀りの出撃回数・到達率・撤退マス・ドロップを自動でカウントする",
+  "description": "Automatically tracks farming sorties, reach rates, retreats, and ship drops",
   "main": "index.es",
   "files": [
     "debug/",
@@ -9,7 +9,8 @@
     "selectors/",
     "store/",
     "views/",
-    "index.es"
+    "index.es",
+    "README.ja.md"
   ],
   "scripts": {
     "test": "node --import ./test/loader.mjs --test \"test/**/*.test.es\"",
@@ -32,7 +33,7 @@
   "homepage": "https://github.com/KOU050223/poi-plugin-drop-counter#readme",
   "poiPlugin": {
     "title": "Drop Counter",
-    "description": "堀りの自動カウント",
+    "description": "Automatic farming tracker",
     "icon": "fa/list-ol",
     "priority": 20,
     "apiVer": {}
