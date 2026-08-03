@@ -4,6 +4,10 @@
 
 艦これブラウザツール [poi](https://poi.moe/) 用の、堀りを自動集計するプラグインです。
 
+## スクリーンショット
+
+![poi 上の Drop Counter プラグイン画面](https://raw.githubusercontent.com/KOU050223/poi-plugin-drop-counter/main/docs/images/ui.png)
+
 ## 機能
 
 - 海域・目標マス・目標艦をまとめたセッションの作成と切り替え

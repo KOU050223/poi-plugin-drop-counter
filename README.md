@@ -4,6 +4,10 @@ English | [日本語](https://github.com/KOU050223/poi-plugin-drop-counter/blob/
 
 Automatically tracks ship-farming runs in [poi](https://poi.moe/), a browser tool for Kantai Collection.
 
+## Screenshot
+
+![Drop Counter plugin panel in poi](https://raw.githubusercontent.com/KOU050223/poi-plugin-drop-counter/main/docs/images/ui.png)
+
 ## Features
 
 - Create and switch between farming sessions, each with a map, target node, and target ships
